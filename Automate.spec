@@ -31,7 +31,7 @@ exe = EXE(
     a.binaries,
     a.datas,
     [],
-    name='修为自动化 · Cultivation Auto',
+    name='Cultivation-Auto',
     icon='app.ico',
     debug=False,
     bootloader_ignore_signals=False,
