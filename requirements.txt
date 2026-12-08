@@ -1,0 +1,4 @@
+mss
+numpy
+rapidocr-onnxruntime
+PySide6-Essentials

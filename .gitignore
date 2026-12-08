@@ -1,0 +1,16 @@
+# Virtual environments
+.venv/
+venv/
+
+# PyInstaller build artifacts (too large for git; published via GitHub Releases)
+build/
+dist/
+
+# Python cache
+__pycache__/
+*.py[cod]
+
+# Local user settings & backups
+region.json
+config.json
+*.bak
