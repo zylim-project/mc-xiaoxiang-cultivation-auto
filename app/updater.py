@@ -170,9 +170,29 @@ def _safe_remove(path: str) -> None:
         pass
 
 
+def clean_relaunch_env(base_env: Optional[dict] = None, meipass: Optional[str] = None) -> dict:
+    """Strip PyInstaller bootloader vars so a relaunched --onefile exe unpacks a fresh _MEI dir."""
+    src = os.environ if base_env is None else base_env
+    env = {
+        k: v for k, v in src.items()
+        if not k.upper().startswith(("_MEI", "_PYI_", "PYINSTALLER_"))
+    }
+    if meipass:
+        norm = os.path.normcase(os.path.normpath(meipass))
+        for k in list(env):
+            if k.upper() == "PATH":
+                parts = [p for p in env[k].split(os.pathsep) if os.path.normcase(os.path.normpath(p)) != norm]
+                env[k] = os.pathsep.join(parts)
+    return env
+
+
 def schedule_exe_replace(new_path: str, current_exe: str, relaunch: bool = True) -> None:
     """Wait for current .exe to exit, atomically replace it with new_path, and optionally relaunch."""
-    env = {**os.environ, "UPD_SRC": new_path, "UPD_DST": current_exe}
+    import sys
+
+    env = clean_relaunch_env(meipass=getattr(sys, "_MEIPASS", None))
+    env["UPD_SRC"] = new_path
+    env["UPD_DST"] = current_exe
     relaunch_cmd = "Start-Process -FilePath $env:UPD_DST" if relaunch else ""
     ps_cmd = (
         "for ($i=0; $i -lt 30; $i++) { "
