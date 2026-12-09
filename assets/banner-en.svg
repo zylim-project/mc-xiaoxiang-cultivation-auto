@@ -1,0 +1,74 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 220" width="900" height="220" role="img" aria-label="Cultivation Auto Animated Showcase">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0b0d13"/>
+      <stop offset="50%" stop-color="#141824"/>
+      <stop offset="100%" stop-color="#0d1018"/>
+    </linearGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#a8761c"/>
+      <stop offset="50%" stop-color="#e5b94c"/>
+      <stop offset="100%" stop-color="#fae192"/>
+    </linearGradient>
+    <linearGradient id="shimmer" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0"/>
+      <stop offset="50%" stop-color="#fff8dc" stop-opacity="0.45"/>
+      <stop offset="100%" stop-color="#ffffff" stop-opacity="0"/>
+    </linearGradient>
+    <radialGradient id="aura" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#e5b94c" stop-opacity="0.26"/>
+      <stop offset="100%" stop-color="#e5b94c" stop-opacity="0"/>
+    </radialGradient>
+    <clipPath id="barClip">
+      <rect x="170" y="132" width="560" height="28" rx="14"/>
+    </clipPath>
+    <style>
+      .title { font: 700 28px "Segoe UI", system-ui, -apple-system, sans-serif; fill: #f8fafc; letter-spacing: 1px; }
+      .sub { font: 500 12px "Segoe UI", system-ui, -apple-system, sans-serif; fill: #94a3b8; letter-spacing: 1.4px; }
+      .barText { font: 700 13px "Cascadia Code", "Consolas", monospace; fill: #ffffff; }
+      .pill { font: 700 11px "Segoe UI", system-ui, sans-serif; fill: #f5d87d; letter-spacing: 0.9px; }
+      .fillBar { transform-box: fill-box; transform-origin: left center; animation: fillCycle 5.5s cubic-bezier(0.4, 0, 0.2, 1) infinite; }
+      .shimmerSweep { animation: sweep 2.4s linear infinite; }
+      .pulseAura { animation: pulse 3.2s ease-in-out infinite; }
+      .kBadge { animation: kFlash 5.5s ease-in-out infinite; }
+      .spark1 { animation: floatUp 3.6s ease-in-out infinite; }
+      .spark2 { animation: floatUp 4.2s ease-in-out 0.9s infinite; }
+      .spark3 { animation: floatUp 3.8s ease-in-out 1.7s infinite; }
+      .spark4 { animation: floatUp 4.5s ease-in-out 0.4s infinite; }
+      @keyframes fillCycle { 0% { transform: scaleX(0.08); } 68% { transform: scaleX(1.0); } 84% { transform: scaleX(1.0); } 92% { transform: scaleX(0.04); } 100% { transform: scaleX(0.08); } }
+      @keyframes sweep { 0% { transform: translateX(-180px); } 100% { transform: translateX(760px); } }
+      @keyframes pulse { 0%, 100% { opacity: 0.55; } 50% { opacity: 1; } }
+      @keyframes kFlash { 0%, 66% { opacity: 0.35; } 74%, 84% { opacity: 1; } 92%, 100% { opacity: 0.35; } }
+      @keyframes floatUp { 0% { transform: translateY(8px); opacity: 0; } 40% { opacity: 0.9; } 100% { transform: translateY(-18px); opacity: 0; } }
+    </style>
+  </defs>
+
+  <rect x="1" y="1" width="898" height="218" rx="18" fill="url(#bg)" stroke="#262c3d" stroke-width="1.5"/>
+  <ellipse cx="450" cy="110" rx="340" ry="95" fill="url(#aura)" class="pulseAura"/>
+
+  <circle cx="135" cy="95" r="2.2" fill="#f5d87d" class="spark1"/>
+  <circle cx="230" cy="60" r="1.8" fill="#e5b94c" class="spark2"/>
+  <circle cx="675" cy="66" r="2.2" fill="#f5d87d" class="spark3"/>
+  <circle cx="765" cy="100" r="1.8" fill="#e5b94c" class="spark4"/>
+  <circle cx="450" cy="40" r="1.6" fill="#fae192" class="spark2"/>
+
+  <path d="M22 42 L22 22 L42 22" fill="none" stroke="#e5b94c" stroke-opacity="0.45" stroke-width="1.5" stroke-linecap="round"/>
+  <path d="M858 22 L878 22 L878 42" fill="none" stroke="#e5b94c" stroke-opacity="0.45" stroke-width="1.5" stroke-linecap="round"/>
+  <path d="M22 178 L22 198 L42 198" fill="none" stroke="#e5b94c" stroke-opacity="0.45" stroke-width="1.5" stroke-linecap="round"/>
+  <path d="M858 198 L878 198 L878 178" fill="none" stroke="#e5b94c" stroke-opacity="0.45" stroke-width="1.5" stroke-linecap="round"/>
+
+  <text x="450" y="68" text-anchor="middle" class="title">Cultivation Auto</text>
+  <text x="450" y="96" text-anchor="middle" class="sub">LOCAL OCR  •  BACKGROUND MODE  •  SKILL PROFICIENCY  •  AUTO-UPDATER</text>
+
+  <rect x="170" y="132" width="560" height="28" rx="14" fill="#0d0f16" stroke="#31394d" stroke-width="1.5"/>
+  <g clip-path="url(#barClip)">
+    <rect x="170" y="132" width="560" height="28" fill="url(#gold)" class="fillBar"/>
+    <rect x="0" y="132" width="160" height="28" fill="url(#shimmer)" class="shimmerSweep"/>
+  </g>
+  <text x="450" y="151" text-anchor="middle" class="barText" stroke="#0d0f16" stroke-width="3" paint-order="stroke">Cultivation  10000 / 10000</text>
+
+  <g class="kBadge">
+    <rect x="355" y="174" width="190" height="24" rx="12" fill="#241e10" stroke="#e5b94c" stroke-width="1"/>
+    <text x="450" y="190" text-anchor="middle" class="pill">AUTO BREAKTHROUGH  [ K ]</text>
+  </g>
+</svg>

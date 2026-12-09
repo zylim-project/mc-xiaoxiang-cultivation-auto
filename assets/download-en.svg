@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 280 46" width="280" height="46" role="img" aria-label="Download Latest Release">
+  <defs>
+    <linearGradient id="btnGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#f3d274"/>
+      <stop offset="50%" stop-color="#e5b94c"/>
+      <stop offset="100%" stop-color="#c9952a"/>
+    </linearGradient>
+    <linearGradient id="gloss" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.32"/>
+      <stop offset="55%" stop-color="#ffffff" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+  <rect x="1" y="1" width="278" height="44" rx="22" fill="url(#btnGrad)" stroke="#fae192" stroke-opacity="0.6" stroke-width="1"/>
+  <rect x="2" y="2" width="276" height="22" rx="20" fill="url(#gloss)"/>
+  <g transform="translate(30, 14)" fill="none" stroke="#111318" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M9 2 v10"/>
+    <path d="M5 9 l4 4 l4 -4"/>
+    <path d="M3 16 h12"/>
+  </g>
+  <text x="155" y="28" text-anchor="middle" font-family="Segoe UI, system-ui, -apple-system, sans-serif" font-size="14" font-weight="700" fill="#111318" letter-spacing="0.3">Download Latest EXE</text>
+</svg>
