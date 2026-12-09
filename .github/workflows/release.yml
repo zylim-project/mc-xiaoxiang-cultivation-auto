@@ -30,6 +30,12 @@ jobs:
           python -m pip install --upgrade pip
           pip install -r requirements.txt pyinstaller
 
+      - name: Stamp APP_VERSION from release tag
+        shell: pwsh
+        run: |
+          $tag = "${{ inputs.tag || github.ref_name }}".TrimStart('v', 'V')
+          (Get-Content app/version.py -Raw) -replace 'APP_VERSION = "[^"]+"', "APP_VERSION = `"$tag`"" | Set-Content app/version.py -NoNewline
+
       - name: Build single-file EXE
         run: pyinstaller --noconfirm Automate.spec
 

@@ -1,19 +1,23 @@
 from datetime import datetime
 import os
 import sys
+import webbrowser
 
 from PySide6.QtCore import Qt, QTimer
 from PySide6.QtGui import QIcon
 from PySide6.QtWidgets import (
     QApplication, QCheckBox, QComboBox, QDoubleSpinBox, QFrame,
     QGridLayout, QHBoxLayout, QLabel, QMainWindow, QMessageBox,
-    QPlainTextEdit, QProgressBar, QPushButton, QSpinBox, QVBoxLayout, QWidget,
+    QPlainTextEdit, QProgressBar, QProgressDialog, QPushButton,
+    QSpinBox, QVBoxLayout, QWidget,
 )
 
 from app.config import ACTION_KEY_MAP, HOTKEY_MAP, ICON_FILE, AppConfig, ConfigStore
 from app.i18n import tr
 from app.ui.theme import STYLESHEET
 from app.ui.widgets import RegionOverlay, WindowPickerButton
+from app.updater import ReleaseInfo, UpdateCheckWorker, UpdateDownloadWorker, schedule_exe_replace
+from app.version import APP_VERSION, GITHUB_REPO
 from app.win32 import KeyWatcher, WindowHelper
 from app.worker import AutoWorker
 
@@ -66,6 +70,12 @@ class MainWindow(QMainWindow):
         self.hk_timer = QTimer(self)
         self.hk_timer.timeout.connect(self._poll_hotkeys)
         self.hk_timer.start(30)
+
+        self._dl_worker = None
+        self._dl_dialog = None
+        self._update_checker = UpdateCheckWorker(GITHUB_REPO, APP_VERSION)
+        self._update_checker.update_available.connect(self._on_update_available)
+        self._update_checker.start()
 
     # --- UI Builders ---
     def _build_header(self):
@@ -247,11 +257,15 @@ class MainWindow(QMainWindow):
 
     def _build_footer(self):
         footer = QHBoxLayout()
+        footer.setSpacing(8)
         self.reset_btn = QPushButton(objectName="ghost")
         self.reset_btn.clicked.connect(self.reset_settings)
+        self.check_upd_btn = QPushButton(objectName="ghost")
+        self.check_upd_btn.clicked.connect(self.check_updates_manual)
         self.delete_btn = QPushButton(objectName="ghostDanger")
         self.delete_btn.clicked.connect(self.delete_app_and_config)
         footer.addWidget(self.reset_btn)
+        footer.addWidget(self.check_upd_btn)
         footer.addStretch()
         footer.addWidget(self.delete_btn)
         return footer
@@ -348,9 +362,9 @@ class MainWindow(QMainWindow):
             self.unbind_btn.setVisible(False)
 
     def apply_language(self):
-        self.setWindowTitle(self._t("window_title"))
+        self.setWindowTitle(f"{self._t('window_title')} v{APP_VERSION}")
         self.title_lbl.setText(self._t("title"))
-        self.subtitle_lbl.setText(self._t("subtitle"))
+        self.subtitle_lbl.setText(f"{self._t('subtitle')}  ·  v{APP_VERSION}")
         self.lang_btn.setText(self._t("lang_btn"))
         self.top_cb.setText(self._t("pin"))
         self.tab_cult_btn.setText(self._t("tab_cultivation"))
@@ -377,6 +391,9 @@ class MainWindow(QMainWindow):
         self.log_sec_lbl.setText(self._t("section_log"))
         self.clear_btn.setText(self._t("btn_clear"))
         self.reset_btn.setText(self._t("btn_reset"))
+        self.check_upd_btn.setText(
+            self._t("btn_checking_update") if not self.check_upd_btn.isEnabled() else self._t("btn_check_update")
+        )
         self.delete_btn.setText(self._t("btn_delete"))
         self._refresh_target_ui()
         self._refresh_status_pill()
@@ -623,8 +640,120 @@ class MainWindow(QMainWindow):
             ConfigStore.schedule_self_delete(sys.executable)
         self.close()
 
+    def check_updates_manual(self):
+        if self._update_checker.isRunning():
+            return
+        self.check_upd_btn.setEnabled(False)
+        self.check_upd_btn.setText(self._t("btn_checking_update"))
+        checker = UpdateCheckWorker(GITHUB_REPO, APP_VERSION)
+        checker.update_available.connect(self._on_manual_update_found)
+        checker.up_to_date.connect(self._on_manual_up_to_date)
+        checker.check_failed.connect(self._on_manual_check_failed)
+        self._update_checker = checker
+        checker.start()
+
+    def _restore_check_btn(self):
+        self.check_upd_btn.setEnabled(True)
+        self.check_upd_btn.setText(self._t("btn_check_update"))
+
+    def _on_manual_update_found(self, release: ReleaseInfo):
+        self._restore_check_btn()
+        self._on_update_available(release)
+
+    def _on_manual_up_to_date(self):
+        self._restore_check_btn()
+        QMessageBox.information(
+            self,
+            self._t("upd_up_to_date_title"),
+            self._t("upd_up_to_date_body", cur=APP_VERSION),
+        )
+
+    def _on_manual_check_failed(self, err: str):
+        self._restore_check_btn()
+        QMessageBox.warning(
+            self,
+            self._t("upd_failed_title"),
+            self._t("upd_check_failed_body", err=err),
+        )
+
+    def _on_update_available(self, release: ReleaseInfo):
+        self.append_log(self._t("log_upd_found", tag=release.tag, cur=APP_VERSION))
+        box = QMessageBox(self)
+        box.setWindowTitle(self._t("upd_title", tag=release.tag))
+        box.setText(self._t("upd_body", tag=release.tag, cur=APP_VERSION))
+        box.setIcon(QMessageBox.Information)
+
+        can_self_update = getattr(sys, "frozen", False) and bool(release.asset_url)
+        btn_now = box.addButton(self._t("upd_btn_now"), QMessageBox.AcceptRole) if can_self_update else None
+        btn_web = box.addButton(self._t("upd_btn_web"), QMessageBox.ActionRole)
+        box.addButton(self._t("upd_btn_later"), QMessageBox.RejectRole)
+        box.exec()
+
+        clicked = box.clickedButton()
+        if btn_now is not None and clicked == btn_now:
+            self._start_update_download(release)
+        elif clicked == btn_web:
+            webbrowser.open(release.html_url)
+
+    def _start_update_download(self, release: ReleaseInfo):
+        if self.worker.is_running():
+            self.toggle_running()
+        dest_path = f"{sys.executable}.new"
+        self.append_log(self._t("log_upd_downloading", tag=release.tag))
+
+        dlg = QProgressDialog(self._t("upd_downloading", tag=release.tag), self._t("upd_cancel"), 0, 100, self)
+        dlg.setWindowTitle(self._t("upd_title", tag=release.tag))
+        dlg.setWindowModality(Qt.WindowModal)
+        dlg.setMinimumDuration(0)
+        dlg.setValue(0)
+        self._dl_dialog = dlg
+
+        dl = UpdateDownloadWorker(release, dest_path)
+        dl.progress.connect(lambda done, total: self._on_update_progress(release.tag, done, total))
+        dl.finished_path.connect(self._on_update_downloaded)
+        dl.failed.connect(lambda err: self._on_update_failed(release, err))
+        dlg.canceled.connect(dl.cancel)
+        self._dl_worker = dl
+        dl.start()
+
+    def _on_update_progress(self, tag: str, done: int, total: int):
+        if self._dl_dialog is None:
+            return
+        if total > 0:
+            self._dl_dialog.setValue(min(100, int(done * 100 / total)))
+            self._dl_dialog.setLabelText(
+                self._t("upd_progress", tag=tag, done=done / 1048576, total=total / 1048576)
+            )
+
+    def _on_update_downloaded(self, new_path: str):
+        if self._dl_dialog is not None:
+            self._dl_dialog.close()
+            self._dl_dialog = None
+        self.append_log(self._t("log_upd_applying"))
+        schedule_exe_replace(new_path, sys.executable, relaunch=True)
+        self.close()
+
+    def _on_update_failed(self, release: ReleaseInfo, err: str):
+        if self._dl_dialog is not None:
+            self._dl_dialog.close()
+            self._dl_dialog = None
+        ans = QMessageBox.warning(
+            self,
+            self._t("upd_failed_title"),
+            self._t("upd_failed_body", err=err),
+            QMessageBox.Yes | QMessageBox.Cancel,
+            QMessageBox.Yes,
+        )
+        if ans == QMessageBox.Yes:
+            webbrowser.open(release.html_url)
+
     def closeEvent(self, event):
         self.hk_timer.stop()
+        if self._dl_worker is not None and self._dl_worker.isRunning():
+            self._dl_worker.cancel()
+            self._dl_worker.wait(1000)
+        if self._update_checker.isRunning():
+            self._update_checker.wait(500)
         self.worker.stop()
         self.worker.wait(1500)
         event.accept()
