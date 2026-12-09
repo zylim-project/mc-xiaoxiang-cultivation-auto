@@ -4,7 +4,7 @@ from typing import Callable, Optional
 
 import numpy as np
 
-from app.config import ACTION_KEY_MAP, AppConfig
+from app.config import ACTION_KEY_MAP, MOUSE_LEFT_KEY, AppConfig
 from app.i18n import tr
 from app.ocr import ProgressReader
 from app.win32 import InputController, WindowHelper
@@ -121,9 +121,11 @@ class SkillProficiencyMode(AutomationMode):
 
     def step(self, ctx: ModeContext) -> float:
         key_name = ctx.cfg.skill_key
-        vk = ACTION_KEY_MAP[key_name]
         hold_sec = max(0.02, ctx.cfg.key_hold_ms / 1000.0)
-        ctx.input_ctrl.press_key(vk, hold_sec=hold_sec, hwnd=ctx.target_hwnd)
+        if key_name == MOUSE_LEFT_KEY:
+            ctx.input_ctrl.left_click(hold_sec=hold_sec, hwnd=ctx.target_hwnd)
+        else:
+            ctx.input_ctrl.press_key(ACTION_KEY_MAP[key_name], hold_sec=hold_sec, hwnd=ctx.target_hwnd)
         self._casts += 1
         ctx.emit_casts(self._casts)
         ctx.emit_log(tr(ctx.cfg.lang, "log_skill_cast", key=key_name, count=self._casts))

@@ -78,21 +78,29 @@ class InputController:
     """Sends foreground (SendInput) or background (PostMessage) mouse/key inputs."""
 
     @staticmethod
-    def right_click(hwnd=None):
+    def _mouse_click(down_flag, up_flag, wm_down, wm_up, mk_flag, hold_sec, hwnd=None):
         if hwnd:
             rc = wt.RECT()
             user32.GetClientRect(hwnd, ctypes.byref(rc))
             cx, cy = (rc.right - rc.left) // 2, (rc.bottom - rc.top) // 2
             lparam = ((cy & 0xFFFF) << 16) | (cx & 0xFFFF)
-            user32.PostMessageW(hwnd, 0x0204, 0x0002, lparam)  # WM_RBUTTONDOWN
-            time.sleep(0.05)
-            user32.PostMessageW(hwnd, 0x0205, 0, lparam)       # WM_RBUTTONUP
+            user32.PostMessageW(hwnd, wm_down, mk_flag, lparam)
+            time.sleep(hold_sec)
+            user32.PostMessageW(hwnd, wm_up, 0, lparam)
             return
-        down = INPUT(type=0, ii=_INPUT_UNION(mi=MOUSEINPUT(dwFlags=0x0008)))  # RIGHTDOWN
-        up = INPUT(type=0, ii=_INPUT_UNION(mi=MOUSEINPUT(dwFlags=0x0010)))    # RIGHTUP
+        down = INPUT(type=0, ii=_INPUT_UNION(mi=MOUSEINPUT(dwFlags=down_flag)))
+        up = INPUT(type=0, ii=_INPUT_UNION(mi=MOUSEINPUT(dwFlags=up_flag)))
         user32.SendInput(1, ctypes.byref(down), ctypes.sizeof(INPUT))
-        time.sleep(0.015)
+        time.sleep(hold_sec)
         user32.SendInput(1, ctypes.byref(up), ctypes.sizeof(INPUT))
+
+    @classmethod
+    def left_click(cls, hold_sec=0.05, hwnd=None):
+        cls._mouse_click(0x0002, 0x0004, 0x0201, 0x0202, 0x0001, hold_sec, hwnd)
+
+    @classmethod
+    def right_click(cls, hwnd=None):
+        cls._mouse_click(0x0008, 0x0010, 0x0204, 0x0205, 0x0002, 0.05 if hwnd else 0.015, hwnd)
 
     @staticmethod
     def press_key(vk, hold_sec=0.10, hwnd=None):

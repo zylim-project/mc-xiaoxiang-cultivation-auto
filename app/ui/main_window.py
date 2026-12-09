@@ -12,7 +12,7 @@ from PySide6.QtWidgets import (
     QSpinBox, QVBoxLayout, QWidget,
 )
 
-from app.config import ACTION_KEY_MAP, HOTKEY_MAP, ICON_FILE, AppConfig, ConfigStore
+from app.config import ACTION_KEY_MAP, HOTKEY_MAP, ICON_FILE, SKILL_KEY_MAP, AppConfig, ConfigStore
 from app.i18n import tr
 from app.ui.theme import STYLESHEET
 from app.ui.widgets import RegionOverlay, WindowPickerButton
@@ -194,7 +194,7 @@ class MainWindow(QMainWindow):
         self.action_key_cb = self._combo(ACTION_KEY_MAP, self.cfg.action_key)
         self.click_spin = self._double_spin(0.05, 30.0, self.cfg.click_interval)
         self.post_k_spin = self._double_spin(0.1, 30.0, self.cfg.post_k_delay)
-        self.skill_key_cb = self._combo(ACTION_KEY_MAP, self.cfg.skill_key)
+        self.skill_key_cb = self._combo(SKILL_KEY_MAP, self.cfg.skill_key)
         self.skill_delay_spin = self._double_spin(0.05, 60.0, self.cfg.skill_interval)
 
         self.hold_spin = QSpinBox()

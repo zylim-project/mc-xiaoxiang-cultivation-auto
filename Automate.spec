@@ -1,8 +1,29 @@
 # -*- mode: python ; coding: utf-8 -*-
+import os
+import subprocess
 from PyInstaller.utils.hooks import collect_dynamic_libs
 from PyInstaller.utils.hooks import collect_all
 
-datas = [('app.ico', '.')]
+
+def _resolve_build_version():
+    ver = os.environ.get("BUILD_VERSION", "").strip().lstrip("vV")
+    if not ver:
+        try:
+            ver = subprocess.check_output(
+                ["git", "describe", "--tags", "--match", "v*", "--abbrev=0"],
+                stderr=subprocess.DEVNULL,
+                text=True,
+            ).strip().lstrip("vV")
+        except Exception:
+            ver = "1.1.2"
+    os.makedirs("build", exist_ok=True)
+    path = os.path.join("build", "version.txt")
+    with open(path, "w", encoding="utf-8") as f:
+        f.write(ver)
+    return path
+
+
+datas = [('app.ico', '.'), (_resolve_build_version(), '.')]
 binaries = []
 hiddenimports = []
 binaries += collect_dynamic_libs('onnxruntime')

@@ -86,7 +86,7 @@ All settings apply live and save automatically to `%APPDATA%\CultivationAuto\con
 | **Breakthrough Key** | `K` | Key pressed when cultivation reaches maximum (`A–Z`, `0–9`, `Space`, `Enter`, `Tab`) |
 | **Right-Click Delay** | `1.10 s` | Cooldown after each right-click while filling the cultivation bar |
 | **Breakthrough Wait** | `2.20 s` | Delay after pressing Breakthrough Key before reading the result |
-| **Skill Key** | `R` | Key pressed repeatedly in Skill Proficiency mode |
+| **Skill Key** | `R` | Key or `Left Click` pressed repeatedly in Skill Proficiency mode |
 | **Cast Delay** | `1.00 s` | Interval between casts in Skill Proficiency mode |
 | **Key Hold** | `100 ms` | Key-down duration (spans ≥ 2 Minecraft ticks at 20 TPS) |
 | **Start / Pause** | `F6` | Global toggle hotkey (`F1`–`F12`) |

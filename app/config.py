@@ -29,6 +29,8 @@ ACTION_KEY_MAP = {
     "Enter": 0x0D,
     "Tab": 0x09,
 }
+MOUSE_LEFT_KEY = "Left Click"
+SKILL_KEY_MAP = {MOUSE_LEFT_KEY: None, **ACTION_KEY_MAP}
 
 
 @dataclass
@@ -60,7 +62,7 @@ class AppConfig:
             self.mode = defaults.mode
         if self.action_key not in ACTION_KEY_MAP:
             self.action_key = defaults.action_key
-        if self.skill_key not in ACTION_KEY_MAP:
+        if self.skill_key not in SKILL_KEY_MAP:
             self.skill_key = defaults.skill_key
         for attr in ("hotkey_toggle", "hotkey_region", "hotkey_quit"):
             if getattr(self, attr) not in HOTKEY_MAP:
