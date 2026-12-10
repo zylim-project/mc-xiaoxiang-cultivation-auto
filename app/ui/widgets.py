@@ -1,11 +1,13 @@
 from PySide6.QtCore import QPoint, QRect, Qt, Signal
 from PySide6.QtGui import QColor, QFont, QGuiApplication, QPainter, QPen
 from PySide6.QtWidgets import (
-    QCheckBox, QComboBox, QDoubleSpinBox, QFrame, QHBoxLayout, QLabel, QPushButton, QVBoxLayout, QWidget,
+    QCheckBox, QComboBox, QDialog, QDoubleSpinBox, QFrame, QHBoxLayout,
+    QLabel, QPushButton, QTextBrowser, QVBoxLayout, QWidget,
 )
 
 from app.config import SKILL_KEY_MAP, SkillTaskConfig
 from app.i18n import t
+from app.updater import ReleaseInfo
 from app.win32 import WindowHelper
 
 
@@ -53,6 +55,7 @@ class SkillBlockCard(QFrame):
         fields.addSpacing(6)
         fields.addWidget(QLabel(t("lbl_skill_delay"), objectName="muted"))
         self.delay_spin = QDoubleSpinBox()
+        self.delay_spin.setButtonSymbols(QDoubleSpinBox.NoButtons)
         self.delay_spin.setRange(0.05, 60.0)
         self.delay_spin.setSingleStep(0.1)
         self.delay_spin.setDecimals(2)
@@ -191,3 +194,56 @@ class RegionOverlay(QWidget):
             painter.setFont(QFont("Segoe UI", 10, QFont.Bold))
             painter.setPen(QColor("#f5d87d"))
             painter.drawText(QPoint(rect.left(), max(20, rect.top() - 8)), label)
+
+
+class UpdateDialog(QDialog):
+    """Dark-themed update prompt displaying Markdown release notes in Simplified Chinese."""
+
+    def __init__(self, release: ReleaseInfo, current_version: str, can_self_update: bool, parent=None):
+        super().__init__(parent)
+        self.choice = "later"
+        self.setWindowTitle(t("upd_title", tag=release.tag))
+        self.setMinimumSize(420, 320)
+        self.resize(450, 360)
+        WindowHelper.apply_dark_titlebar(self.winId())
+
+        layout = QVBoxLayout(self)
+        layout.setContentsMargins(16, 14, 16, 14)
+        layout.setSpacing(10)
+
+        layout.addWidget(QLabel(t("upd_title", tag=release.tag), objectName="title"))
+        layout.addWidget(QLabel(t("upd_body", tag=release.tag, cur=current_version), objectName="muted"))
+        layout.addWidget(QLabel(t("upd_notes_label"), objectName="section"))
+
+        notes_view = QTextBrowser(objectName="releaseNotes")
+        notes_view.setOpenExternalLinks(True)
+        notes = (release.notes or "").strip().replace("**Full Changelog**:", "**完整变更记录**：")
+        if notes:
+            notes_view.setMarkdown(notes)
+        else:
+            notes_view.setPlainText(t("upd_notes_empty"))
+        layout.addWidget(notes_view, 1)
+
+        btns = QHBoxLayout()
+        btns.setSpacing(8)
+        btns.addStretch()
+
+        btn_later = QPushButton(t("upd_btn_later"))
+        btn_later.clicked.connect(self.reject)
+        btns.addWidget(btn_later)
+
+        btn_web = QPushButton(t("upd_btn_web"))
+        btn_web.clicked.connect(lambda: self._choose("web"))
+        btns.addWidget(btn_web)
+
+        if can_self_update:
+            btn_now = QPushButton(t("upd_btn_now"), objectName="primary")
+            btn_now.setDefault(True)
+            btn_now.clicked.connect(lambda: self._choose("now"))
+            btns.addWidget(btn_now)
+
+        layout.addLayout(btns)
+
+    def _choose(self, action: str) -> None:
+        self.choice = action
+        self.accept()

@@ -153,8 +153,16 @@ QPushButton#ghostDanger {
     font-weight: 600;
 }
 QPushButton#ghostDanger:hover { background-color: #3a1a1f; border-color: #dc2626; color: #fecaca; }
-QMessageBox, QProgressDialog { background-color: #171a23; color: #e8ecf4; }
-QMessageBox QLabel, QProgressDialog QLabel { color: #e8ecf4; }
+QDialog, QMessageBox, QProgressDialog { background-color: #171a23; color: #e8ecf4; }
+QDialog QLabel, QMessageBox QLabel, QProgressDialog QLabel { color: #e8ecf4; }
+QTextBrowser#releaseNotes {
+    background-color: #0d0f15;
+    color: #d6dde8;
+    border: 1px solid #262b38;
+    border-radius: 9px;
+    padding: 8px 10px;
+    font-size: 12px;
+}
 QDoubleSpinBox, QComboBox {
     background-color: #10131a;
     color: #f1f5f9;

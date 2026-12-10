@@ -18,6 +18,8 @@ jobs:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - uses: actions/setup-python@v5
         with:
@@ -34,10 +36,38 @@ jobs:
           BUILD_VERSION: ${{ inputs.tag || github.ref_name }}
         run: pyinstaller --noconfirm Automate.spec
 
+      - name: Extract Chinese release notes
+        env:
+          RELEASE_TAG: ${{ inputs.tag || github.ref_name }}
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path build | Out-Null
+          $tag = $env:RELEASE_TAG
+          $notes = ""
+          if (Test-Path CHANGELOG.md) {
+            $lines = Get-Content CHANGELOG.md -Encoding UTF8
+            $collecting = $false
+            $buf = @()
+            foreach ($line in $lines) {
+              if ($line -match "^##\s+$([regex]::Escape($tag))\s*$") { $collecting = $true; continue }
+              if ($collecting -and $line -match "^##\s+") { break }
+              if ($collecting) { $buf += $line }
+            }
+            $notes = ($buf -join "`n").Trim()
+          }
+          if (-not $notes) {
+            $prev = git tag --sort=-v:refname | Where-Object { $_ -ne $tag -and $_ -match '^v' } | Select-Object -First 1
+            $range = if ($prev) { "$prev..HEAD" } else { "HEAD" }
+            $commits = git log $range --pretty=format:"- %s"
+            $notes = "### 更新内容`n`n" + ($commits -join "`n")
+          }
+          [System.IO.File]::WriteAllText("build/release_notes.md", $notes, [System.Text.UTF8Encoding]::new($false))
+
       - name: Publish to GitHub Releases
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ inputs.tag || github.ref_name }}
           files: dist/*.exe
           make_latest: true
-          generate_release_notes: true
+          body_path: build/release_notes.md
+          generate_release_notes: false

@@ -15,7 +15,7 @@ from PySide6.QtWidgets import (
 from app.config import ACTION_KEY_MAP, HOTKEY_MAP, ICON_FILE, AppConfig, ConfigStore, SkillTaskConfig
 from app.i18n import t
 from app.ui.theme import STYLESHEET
-from app.ui.widgets import RegionOverlay, SkillBlockCard, WindowPickerButton
+from app.ui.widgets import RegionOverlay, SkillBlockCard, UpdateDialog, WindowPickerButton
 from app.updater import ReleaseInfo, UpdateCheckWorker, UpdateDownloadWorker, schedule_exe_replace
 from app.version import APP_VERSION, GITHUB_REPO
 from app.win32 import KeyWatcher, WindowHelper
@@ -655,21 +655,12 @@ class MainWindow(QMainWindow):
 
     def _on_update_available(self, release: ReleaseInfo):
         self.append_log(t("log_upd_found", tag=release.tag, cur=APP_VERSION))
-        box = QMessageBox(self)
-        box.setWindowTitle(t("upd_title", tag=release.tag))
-        box.setText(t("upd_body", tag=release.tag, cur=APP_VERSION))
-        box.setIcon(QMessageBox.Information)
-
         can_self_update = getattr(sys, "frozen", False) and bool(release.asset_url)
-        btn_now = box.addButton(t("upd_btn_now"), QMessageBox.AcceptRole) if can_self_update else None
-        btn_web = box.addButton(t("upd_btn_web"), QMessageBox.ActionRole)
-        box.addButton(t("upd_btn_later"), QMessageBox.RejectRole)
-        box.exec()
-
-        clicked = box.clickedButton()
-        if btn_now is not None and clicked == btn_now:
+        dlg = UpdateDialog(release, APP_VERSION, can_self_update, parent=self)
+        dlg.exec()
+        if dlg.choice == "now":
             self._start_update_download(release)
-        elif clicked == btn_web:
+        elif dlg.choice == "web":
             webbrowser.open(release.html_url)
 
     def _start_update_download(self, release: ReleaseInfo):
