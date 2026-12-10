@@ -10,6 +10,27 @@ QFrame#card {
     border: 1px solid #262b38;
     border-radius: 12px;
 }
+QFrame#skillItem {
+    background-color: #12151e;
+    border: 1px solid #262c3d;
+    border-radius: 9px;
+}
+QScrollArea#blocksScroll, QWidget#blocksContainer {
+    background-color: transparent;
+    border: none;
+}
+QScrollBar:vertical {
+    background: #10131a;
+    width: 7px;
+    border-radius: 3px;
+}
+QScrollBar::handle:vertical {
+    background: #2f3647;
+    border-radius: 3px;
+    min-height: 24px;
+}
+QScrollBar::handle:vertical:hover { background: #46506a; }
+QScrollBar::add-line:vertical, QScrollBar::sub-line:vertical { height: 0px; }
 QLabel#title {
     font-size: 17px;
     font-weight: 700;
@@ -36,11 +57,17 @@ QLabel#statValue {
     font-weight: 700;
     color: #f8fafc;
 }
+QLabel#castBadge {
+    color: #4ade80;
+    font-size: 12px;
+    font-weight: 700;
+    min-width: 44px;
+}
 QProgressBar {
     background-color: #0e1016;
     border: 1px solid #2b3140;
     border-radius: 9px;
-    height: 26px;
+    height: 24px;
     text-align: center;
     color: #ffffff;
     font-weight: 700;
@@ -56,7 +83,7 @@ QPushButton {
     color: #e8ecf4;
     border: 1px solid #32394c;
     border-radius: 9px;
-    padding: 9px 14px;
+    padding: 7px 12px;
     font-weight: 600;
 }
 QPushButton:hover { background-color: #2c3244; border-color: #46506a; }
@@ -66,6 +93,7 @@ QPushButton#primary {
     background-color: #e5b94c;
     color: #111318;
     border: none;
+    padding: 9px 14px;
     font-weight: 700;
 }
 QPushButton#primary:hover { background-color: #f0c966; }
@@ -74,9 +102,20 @@ QPushButton#danger {
     background-color: #dc2626;
     color: #ffffff;
     border: none;
+    padding: 9px 14px;
     font-weight: 700;
 }
 QPushButton#danger:hover { background-color: #ef4444; }
+QPushButton#addBtn {
+    background-color: #241e10;
+    border: 1px solid #8a6c25;
+    color: #f5d87d;
+    border-radius: 7px;
+    padding: 4px 10px;
+    font-size: 12px;
+    font-weight: 700;
+}
+QPushButton#addBtn:hover { background-color: #332914; border-color: #e5b94c; }
 QPushButton#ghost {
     background-color: transparent;
     border: none;
@@ -104,26 +143,6 @@ QPushButton#clearTarget {
     min-width: 24px;
 }
 QPushButton#clearTarget:hover { border-color: #ef4444; color: #f87171; }
-QFrame#modeBar {
-    background-color: #141720;
-    border: 1px solid #262b38;
-    border-radius: 10px;
-}
-QPushButton#modeTab {
-    background-color: transparent;
-    border: none;
-    color: #8b95a9;
-    border-radius: 7px;
-    padding: 7px 12px;
-    font-size: 12px;
-    font-weight: 600;
-}
-QPushButton#modeTab:hover { color: #e8ecf4; }
-QPushButton#modeTab:checked {
-    background-color: #e5b94c;
-    color: #111318;
-    font-weight: 700;
-}
 QPushButton#ghostDanger {
     background-color: transparent;
     border: 1px solid #4c2329;
@@ -141,7 +160,7 @@ QDoubleSpinBox, QComboBox {
     color: #f1f5f9;
     border: 1px solid #2b3140;
     border-radius: 7px;
-    padding: 5px 8px;
+    padding: 4px 8px;
     min-height: 20px;
 }
 QDoubleSpinBox:focus, QComboBox:focus { border-color: #e5b94c; }
@@ -154,6 +173,7 @@ QComboBox QAbstractItemView {
     selection-color: #111318;
 }
 QCheckBox { color: #c8d0df; spacing: 6px; font-size: 12px; }
+QCheckBox#blockToggle { color: #f8fafc; font-size: 13px; font-weight: 700; }
 QCheckBox::indicator {
     width: 16px; height: 16px;
     border-radius: 4px;

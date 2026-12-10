@@ -1,8 +1,82 @@
 from PySide6.QtCore import QPoint, QRect, Qt, Signal
 from PySide6.QtGui import QColor, QFont, QGuiApplication, QPainter, QPen
-from PySide6.QtWidgets import QPushButton, QWidget
+from PySide6.QtWidgets import (
+    QCheckBox, QComboBox, QDoubleSpinBox, QFrame, QHBoxLayout, QLabel, QPushButton, QVBoxLayout, QWidget,
+)
 
+from app.config import SKILL_KEY_MAP, SkillTaskConfig
+from app.i18n import t
 from app.win32 import WindowHelper
+
+
+class SkillBlockCard(QFrame):
+    """Self-contained UI card representing one repeatable SkillBlock task."""
+
+    changed = Signal()
+    removed = Signal(str)
+
+    def __init__(self, task: SkillTaskConfig, index: int):
+        super().__init__(objectName="skillItem")
+        self.block_id = task.id
+
+        root = QVBoxLayout(self)
+        root.setContentsMargins(10, 8, 10, 8)
+        root.setSpacing(6)
+
+        top = QHBoxLayout()
+        top.setSpacing(8)
+        self.enable_cb = QCheckBox(t("skill_title", idx=index))
+        self.enable_cb.setChecked(task.enabled)
+        self.enable_cb.toggled.connect(lambda _: self.changed.emit())
+        top.addWidget(self.enable_cb)
+        top.addStretch()
+
+        self.casts_lbl = QLabel(t("skill_casts", count=0), objectName="castBadge")
+        top.addWidget(self.casts_lbl)
+
+        del_btn = QPushButton("×", objectName="clearTarget")
+        del_btn.setToolTip(t("tip_remove_skill"))
+        del_btn.clicked.connect(lambda: self.removed.emit(self.block_id))
+        top.addWidget(del_btn)
+        root.addLayout(top)
+
+        fields = QHBoxLayout()
+        fields.setSpacing(8)
+        fields.addWidget(QLabel(t("lbl_skill_key"), objectName="muted"))
+        self.key_cb = QComboBox()
+        self.key_cb.addItems(list(SKILL_KEY_MAP.keys()))
+        self.key_cb.setCurrentText(task.key)
+        self.key_cb.setMinimumWidth(96)
+        self.key_cb.currentTextChanged.connect(lambda _: self.changed.emit())
+        fields.addWidget(self.key_cb)
+
+        fields.addSpacing(6)
+        fields.addWidget(QLabel(t("lbl_skill_delay"), objectName="muted"))
+        self.delay_spin = QDoubleSpinBox()
+        self.delay_spin.setRange(0.05, 60.0)
+        self.delay_spin.setSingleStep(0.1)
+        self.delay_spin.setDecimals(2)
+        self.delay_spin.setSuffix(" 秒")
+        self.delay_spin.setValue(float(task.interval))
+        self.delay_spin.setMinimumWidth(92)
+        self.delay_spin.valueChanged.connect(lambda _: self.changed.emit())
+        fields.addWidget(self.delay_spin)
+        fields.addStretch()
+        root.addLayout(fields)
+
+    def set_index(self, index: int) -> None:
+        self.enable_cb.setText(t("skill_title", idx=index))
+
+    def set_casts(self, count: int) -> None:
+        self.casts_lbl.setText(t("skill_casts", count=count))
+
+    def to_config(self) -> SkillTaskConfig:
+        return SkillTaskConfig(
+            id=self.block_id,
+            enabled=self.enable_cb.isChecked(),
+            key=self.key_cb.currentText(),
+            interval=round(self.delay_spin.value(), 2),
+        )
 
 
 class WindowPickerButton(QPushButton):

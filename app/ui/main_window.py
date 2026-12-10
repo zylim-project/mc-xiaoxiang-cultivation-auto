@@ -1,21 +1,21 @@
 from datetime import datetime
 import os
 import sys
+from typing import Dict
 import webbrowser
 
 from PySide6.QtCore import Qt, QTimer
 from PySide6.QtGui import QIcon
 from PySide6.QtWidgets import (
-    QApplication, QCheckBox, QComboBox, QDoubleSpinBox, QFrame,
-    QGridLayout, QHBoxLayout, QLabel, QMainWindow, QMessageBox,
-    QPlainTextEdit, QProgressBar, QProgressDialog, QPushButton,
-    QVBoxLayout, QWidget,
+    QApplication, QCheckBox, QComboBox, QFrame, QHBoxLayout, QLabel,
+    QMainWindow, QMessageBox, QPlainTextEdit, QProgressBar, QProgressDialog,
+    QPushButton, QScrollArea, QVBoxLayout, QWidget,
 )
 
-from app.config import ACTION_KEY_MAP, HOTKEY_MAP, ICON_FILE, SKILL_KEY_MAP, AppConfig, ConfigStore
+from app.config import ACTION_KEY_MAP, HOTKEY_MAP, ICON_FILE, AppConfig, ConfigStore, SkillTaskConfig
 from app.i18n import t
 from app.ui.theme import STYLESHEET
-from app.ui.widgets import RegionOverlay, WindowPickerButton
+from app.ui.widgets import RegionOverlay, SkillBlockCard, WindowPickerButton
 from app.updater import ReleaseInfo, UpdateCheckWorker, UpdateDownloadWorker, schedule_exe_replace
 from app.version import APP_VERSION, GITHUB_REPO
 from app.win32 import KeyWatcher, WindowHelper
@@ -32,27 +32,28 @@ class MainWindow(QMainWindow):
         self.model_loaded = False
         self.target_hwnd = None
         self.target_title = ""
+        self._skill_cards: Dict[str, SkillBlockCard] = {}
 
         self.setWindowTitle(t("window_title"))
-        self.setMinimumWidth(452)
-        self.resize(468, 665)
+        self.setMinimumWidth(476)
+        self.resize(492, 720)
         WindowHelper.apply_dark_titlebar(self.winId())
 
         root = QWidget(objectName="root")
         self.setCentralWidget(root)
         layout = QVBoxLayout(root)
         layout.setContentsMargins(16, 14, 16, 14)
-        layout.setSpacing(12)
+        layout.setSpacing(10)
 
         layout.addLayout(self._build_header())
-        layout.addWidget(self._build_mode_bar())
-        layout.addWidget(self._build_action_card())
-        layout.addWidget(self._build_settings_card())
+        layout.addWidget(self._build_control_card())
+        layout.addWidget(self._build_blocks_area(), 2)
         layout.addWidget(self._build_log_card(), 1)
         layout.addLayout(self._build_footer())
 
-        self._connect_settings()
-        self._apply_mode_ui()
+        self._rebuild_skill_cards()
+        self._connect_controls()
+        self._apply_cultivation_visibility()
         self._refresh_target_ui()
         self._refresh_status_pill()
         self._refresh_button_labels()
@@ -103,61 +104,16 @@ class MainWindow(QMainWindow):
         hdr.addWidget(self.status_pill)
         return hdr
 
-    def _build_mode_bar(self):
-        bar = QFrame(objectName="modeBar")
-        row = QHBoxLayout(bar)
-        row.setContentsMargins(4, 4, 4, 4)
-        row.setSpacing(4)
-        self.tab_cult_btn = QPushButton(t("tab_cultivation"), objectName="modeTab")
-        self.tab_cult_btn.setCheckable(True)
-        self.tab_cult_btn.clicked.connect(lambda: self.set_mode("cultivation"))
-        self.tab_skill_btn = QPushButton(t("tab_skill"), objectName="modeTab")
-        self.tab_skill_btn.setCheckable(True)
-        self.tab_skill_btn.clicked.connect(lambda: self.set_mode("skill"))
-        row.addWidget(self.tab_cult_btn, 1)
-        row.addWidget(self.tab_skill_btn, 1)
-        return bar
-
-    def _build_action_card(self):
+    def _build_control_card(self):
         card = QFrame(objectName="card")
-        pl = QVBoxLayout(card)
-        pl.setContentsMargins(14, 12, 14, 12)
-        pl.setSpacing(10)
+        cl = QVBoxLayout(card)
+        cl.setContentsMargins(14, 12, 14, 12)
+        cl.setSpacing(10)
 
-        self.progress_bar = QProgressBar()
-        self.progress_bar.setRange(0, 100)
-        self.progress_bar.setValue(0)
-        self.progress_bar.setFormat(t("waiting_bar"))
-        pl.addWidget(self.progress_bar)
-
-        self.cult_stats_widget = QWidget()
-        stats_row = QHBoxLayout(self.cult_stats_widget)
-        stats_row.setContentsMargins(0, 0, 0, 0)
-        self.success_lbl = self._stat_pair(stats_row, t("stat_success"), "0", "#4ade80")
-        self.fail_lbl = self._stat_pair(stats_row, t("stat_fail"), "0", "#f87171")
-        self.region_lbl = self._stat_pair(stats_row, t("stat_region"), self._region_text(), "#e8ecf4")
-        pl.addWidget(self.cult_stats_widget)
-
-        self.skill_stats_widget = QWidget()
-        skill_row = QHBoxLayout(self.skill_stats_widget)
-        skill_row.setContentsMargins(0, 0, 0, 0)
-        self.casts_lbl = self._stat_pair(skill_row, t("stat_casts"), "0", "#4ade80")
-        self.skill_key_stat_lbl = self._stat_pair(skill_row, t("stat_skill_key"), self.cfg.skill_key, "#f5d87d")
-        self.skill_delay_stat_lbl = self._stat_pair(
-            skill_row, t("stat_skill_delay"), f"{self.cfg.skill_interval:.2f} 秒", "#e8ecf4",
-        )
-        pl.addWidget(self.skill_stats_widget)
-
-        btn_row = QHBoxLayout()
-        btn_row.setSpacing(8)
         self.toggle_btn = QPushButton(objectName="primary")
         self.toggle_btn.setEnabled(False)
         self.toggle_btn.clicked.connect(self.toggle_running)
-        self.region_btn = QPushButton()
-        self.region_btn.clicked.connect(self.start_region_select)
-        btn_row.addWidget(self.toggle_btn, 3)
-        btn_row.addWidget(self.region_btn, 2)
-        pl.addLayout(btn_row)
+        cl.addWidget(self.toggle_btn)
 
         bg_row = QHBoxLayout()
         bg_row.setSpacing(8)
@@ -174,47 +130,102 @@ class MainWindow(QMainWindow):
         bg_row.addWidget(self.pick_win_btn)
         bg_row.addWidget(self.target_lbl, 1)
         bg_row.addWidget(self.unbind_btn)
-        pl.addLayout(bg_row)
-        return card
-
-    def _build_settings_card(self):
-        card = QFrame(objectName="card")
-        cl = QVBoxLayout(card)
-        cl.setContentsMargins(14, 12, 14, 12)
-        cl.setSpacing(10)
-        cl.addWidget(QLabel(t("section_settings"), objectName="section"))
-
-        self.settings_grid = QGridLayout()
-        self.settings_grid.setHorizontalSpacing(10)
-        self.settings_grid.setVerticalSpacing(8)
-
-        self.action_key_cb = self._combo(ACTION_KEY_MAP, self.cfg.action_key)
-        self.fast_eat_cb = QCheckBox(t("chk_fast_eat"))
-        self.fast_eat_cb.setChecked(self.cfg.fast_eat)
-        self.skill_key_cb = self._combo(SKILL_KEY_MAP, self.cfg.skill_key)
-        self.skill_delay_spin = self._double_spin(0.05, 60.0, self.cfg.skill_interval)
-
-        self.lbl_action_key = QLabel(t("lbl_action_key"), objectName="muted")
-        self.lbl_skill_key = QLabel(t("lbl_skill_key"), objectName="muted")
-        self.lbl_skill_delay = QLabel(t("lbl_skill_delay"), objectName="muted")
-
-        g = self.settings_grid
-        g.addWidget(self.lbl_action_key, 0, 0)
-        g.addWidget(self.action_key_cb, 1, 0)
-        g.addWidget(self.fast_eat_cb, 1, 1)
-        g.addWidget(self.lbl_skill_key, 0, 0)
-        g.addWidget(self.skill_key_cb, 1, 0)
-        g.addWidget(self.lbl_skill_delay, 0, 1)
-        g.addWidget(self.skill_delay_spin, 1, 1)
+        cl.addLayout(bg_row)
 
         hk_row = QHBoxLayout()
         hk_row.setSpacing(8)
         _, self.hk_toggle_cb = self._hotkey_picker(hk_row, t("hk_toggle"), self.cfg.hotkey_toggle)
         self.hk_region_widget, self.hk_region_cb = self._hotkey_picker(hk_row, t("hk_region"), self.cfg.hotkey_region)
         _, self.hk_quit_cb = self._hotkey_picker(hk_row, t("hk_quit"), self.cfg.hotkey_quit)
-
-        cl.addLayout(self.settings_grid)
         cl.addLayout(hk_row)
+        return card
+
+    def _build_blocks_area(self):
+        scroll = QScrollArea(objectName="blocksScroll")
+        scroll.setWidgetResizable(True)
+        scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
+
+        container = QWidget(objectName="blocksContainer")
+        vbox = QVBoxLayout(container)
+        vbox.setContentsMargins(0, 0, 2, 0)
+        vbox.setSpacing(10)
+
+        vbox.addWidget(self._build_cultivation_block_card())
+        vbox.addWidget(self._build_skills_block_card())
+        vbox.addStretch()
+
+        scroll.setWidget(container)
+        return scroll
+
+    def _build_cultivation_block_card(self):
+        card = QFrame(objectName="card")
+        cl = QVBoxLayout(card)
+        cl.setContentsMargins(14, 12, 14, 12)
+        cl.setSpacing(10)
+
+        hdr = QHBoxLayout()
+        self.cult_enable_cb = QCheckBox(t("block_cultivation"), objectName="blockToggle")
+        self.cult_enable_cb.setChecked(self.cfg.cultivation_enabled)
+        self.region_btn = QPushButton()
+        self.region_btn.clicked.connect(self.start_region_select)
+        hdr.addWidget(self.cult_enable_cb)
+        hdr.addStretch()
+        hdr.addWidget(self.region_btn)
+        cl.addLayout(hdr)
+
+        self.cult_body = QWidget()
+        body = QVBoxLayout(self.cult_body)
+        body.setContentsMargins(0, 0, 0, 0)
+        body.setSpacing(10)
+
+        self.progress_bar = QProgressBar()
+        self.progress_bar.setRange(0, 100)
+        self.progress_bar.setValue(0)
+        self.progress_bar.setFormat(t("waiting_bar"))
+        body.addWidget(self.progress_bar)
+
+        stats_row = QHBoxLayout()
+        self.success_lbl = self._stat_pair(stats_row, t("stat_success"), "0", "#4ade80")
+        self.fail_lbl = self._stat_pair(stats_row, t("stat_fail"), "0", "#f87171")
+        self.region_lbl = self._stat_pair(stats_row, t("stat_region"), self._region_text(), "#e8ecf4")
+        body.addLayout(stats_row)
+
+        opts_row = QHBoxLayout()
+        opts_row.setSpacing(12)
+        opts_row.addWidget(QLabel(t("lbl_action_key"), objectName="muted"))
+        self.action_key_cb = self._combo(ACTION_KEY_MAP, self.cfg.action_key)
+        self.action_key_cb.setMinimumWidth(84)
+        opts_row.addWidget(self.action_key_cb)
+        opts_row.addStretch()
+        self.fast_eat_cb = QCheckBox(t("chk_fast_eat"))
+        self.fast_eat_cb.setChecked(self.cfg.fast_eat)
+        opts_row.addWidget(self.fast_eat_cb)
+        body.addLayout(opts_row)
+
+        cl.addWidget(self.cult_body)
+        return card
+
+    def _build_skills_block_card(self):
+        card = QFrame(objectName="card")
+        sl = QVBoxLayout(card)
+        sl.setContentsMargins(14, 12, 14, 12)
+        sl.setSpacing(8)
+
+        hdr = QHBoxLayout()
+        hdr.addWidget(QLabel(t("section_skills"), objectName="section"))
+        hdr.addStretch()
+        add_btn = QPushButton(t("btn_add_skill"), objectName="addBtn")
+        add_btn.clicked.connect(self.add_skill_block)
+        hdr.addWidget(add_btn)
+        sl.addLayout(hdr)
+
+        self.skills_empty_lbl = QLabel(t("skill_empty"), objectName="muted")
+        self.skills_empty_lbl.setWordWrap(True)
+        sl.addWidget(self.skills_empty_lbl)
+
+        self.skills_list_layout = QVBoxLayout()
+        self.skills_list_layout.setSpacing(6)
+        sl.addLayout(self.skills_list_layout)
         return card
 
     def _build_log_card(self):
@@ -233,7 +244,7 @@ class MainWindow(QMainWindow):
         self.log_box = QPlainTextEdit()
         self.log_box.setReadOnly(True)
         self.log_box.setMaximumBlockCount(200)
-        self.log_box.setMinimumHeight(110)
+        self.log_box.setMinimumHeight(96)
         ll.addWidget(self.log_box)
         return card
 
@@ -244,9 +255,9 @@ class MainWindow(QMainWindow):
         reset_btn.clicked.connect(self.reset_settings)
         self.check_upd_btn = QPushButton(t("btn_check_update"), objectName="ghost")
         self.check_upd_btn.clicked.connect(self.check_updates_manual)
+        ver_lbl = QLabel(f"v{APP_VERSION}", objectName="muted")
         delete_btn = QPushButton(t("btn_delete"), objectName="ghostDanger")
         delete_btn.clicked.connect(self.delete_app_and_config)
-        ver_lbl = QLabel(f"v{APP_VERSION}", objectName="muted")
         footer.addWidget(reset_btn)
         footer.addWidget(self.check_upd_btn)
         footer.addWidget(ver_lbl)
@@ -254,11 +265,11 @@ class MainWindow(QMainWindow):
         footer.addWidget(delete_btn)
         return footer
 
-    def _connect_settings(self):
-        for w in (self.action_key_cb, self.skill_key_cb, self.hk_toggle_cb, self.hk_region_cb, self.hk_quit_cb):
-            w.currentTextChanged.connect(self._on_settings_changed)
-        self.skill_delay_spin.valueChanged.connect(self._on_settings_changed)
+    def _connect_controls(self):
+        self.cult_enable_cb.toggled.connect(self._on_cult_toggled)
         self.fast_eat_cb.toggled.connect(self._on_settings_changed)
+        for w in (self.action_key_cb, self.hk_toggle_cb, self.hk_region_cb, self.hk_quit_cb):
+            w.currentTextChanged.connect(self._on_settings_changed)
 
     # --- Widget Helpers ---
     @staticmethod
@@ -267,16 +278,6 @@ class MainWindow(QMainWindow):
         cb.addItems(list(key_map.keys()))
         cb.setCurrentText(current)
         return cb
-
-    @staticmethod
-    def _double_spin(lo, hi, value):
-        sp = QDoubleSpinBox()
-        sp.setRange(lo, hi)
-        sp.setSingleStep(0.1)
-        sp.setDecimals(2)
-        sp.setSuffix(" 秒")
-        sp.setValue(float(value))
-        return sp
 
     @staticmethod
     def _stat_pair(parent_layout, title, value, color):
@@ -319,6 +320,49 @@ class MainWindow(QMainWindow):
         box.addButton(t("btn_confirm"), QMessageBox.AcceptRole)
         box.exec()
 
+    # --- Skill Block Management ---
+    def _rebuild_skill_cards(self):
+        while self.skills_list_layout.count():
+            item = self.skills_list_layout.takeAt(0)
+            if item.widget():
+                item.widget().deleteLater()
+        self._skill_cards.clear()
+        for idx, task in enumerate(self.cfg.skills, start=1):
+            self._append_skill_card(task, idx)
+        self.skills_empty_lbl.setVisible(not self.cfg.skills)
+
+    def _append_skill_card(self, task: SkillTaskConfig, idx: int):
+        card = SkillBlockCard(task, idx)
+        card.changed.connect(self._on_settings_changed)
+        card.removed.connect(self.remove_skill_block)
+        self._skill_cards[task.id] = card
+        self.skills_list_layout.addWidget(card)
+
+    def _renumber_skill_cards(self):
+        for idx, task in enumerate(self.cfg.skills, start=1):
+            card = self._skill_cards.get(task.id)
+            if card is not None:
+                card.set_index(idx)
+        self.skills_empty_lbl.setVisible(not self.cfg.skills)
+
+    def add_skill_block(self):
+        task = SkillTaskConfig()
+        self.cfg.skills.append(task)
+        self._append_skill_card(task, len(self.cfg.skills))
+        self.skills_empty_lbl.setVisible(False)
+        self._save_and_sync()
+
+    def remove_skill_block(self, block_id: str):
+        card = self._skill_cards.pop(block_id, None)
+        if card is not None:
+            self.skills_list_layout.removeWidget(card)
+            card.deleteLater()
+        self.cfg.skills = [s for s in self.cfg.skills if s.id != block_id]
+        self._renumber_skill_cards()
+        if not self.cfg.has_enabled_task() and hasattr(self, "worker") and self.worker.is_running():
+            self.toggle_running()
+        self._save_and_sync()
+
     # --- State & Presentation ---
     def _region_text(self):
         r = self.cfg.region
@@ -360,29 +404,24 @@ class MainWindow(QMainWindow):
             self.target_lbl.setStyleSheet("color: #8b95a9;")
             self.unbind_btn.setVisible(False)
 
-    def _apply_mode_ui(self):
-        is_cult = self.cfg.mode == "cultivation"
-        self.tab_cult_btn.setChecked(is_cult)
-        self.tab_skill_btn.setChecked(not is_cult)
-        for w in (self.progress_bar, self.cult_stats_widget, self.region_btn,
-                  self.lbl_action_key, self.action_key_cb, self.fast_eat_cb,
-                  self.hk_region_widget):
-            w.setVisible(is_cult)
-        for w in (self.skill_stats_widget, self.lbl_skill_key, self.skill_key_cb,
-                  self.lbl_skill_delay, self.skill_delay_spin):
-            w.setVisible(not is_cult)
+    def _apply_cultivation_visibility(self):
+        enabled = self.cfg.cultivation_enabled
+        self.cult_body.setVisible(enabled)
+        self.region_btn.setVisible(enabled)
+        self.hk_region_widget.setVisible(enabled)
+
+    def _save_and_sync(self):
+        self.store.save(self.cfg)
+        if hasattr(self, "worker"):
+            self.worker.update_config(self.cfg)
 
     # --- Actions & Slots ---
-    def set_mode(self, mode: str):
-        if self.cfg.mode == mode:
-            self._apply_mode_ui()
-            return
-        if hasattr(self, "worker") and self.worker.is_running():
+    def _on_cult_toggled(self, checked: bool):
+        self.cfg.cultivation_enabled = checked
+        self._apply_cultivation_visibility()
+        if not self.cfg.has_enabled_task() and hasattr(self, "worker") and self.worker.is_running():
             self.toggle_running()
-        self.cfg.mode = mode
-        self.store.save(self.cfg)
-        self.worker.update_config(self.cfg)
-        self._apply_mode_ui()
+        self._save_and_sync()
 
     def append_log(self, msg: str):
         ts = datetime.now().strftime("%H:%M:%S")
@@ -392,7 +431,7 @@ class MainWindow(QMainWindow):
         self.model_loaded = True
         self.toggle_btn.setEnabled(True)
         self._refresh_status_pill()
-        if self.cfg.mode == "cultivation" and not self.cfg.region:
+        if self.cfg.cultivation_enabled and not self.cfg.region:
             self.append_log(t("log_need_region_hint"))
 
     def _on_pin_toggled(self, checked: bool):
@@ -405,15 +444,17 @@ class MainWindow(QMainWindow):
     def _on_settings_changed(self):
         self.cfg.action_key = self.action_key_cb.currentText()
         self.cfg.fast_eat = self.fast_eat_cb.isChecked()
-        self.cfg.skill_key = self.skill_key_cb.currentText()
-        self.cfg.skill_interval = round(self.skill_delay_spin.value(), 2)
         self.cfg.hotkey_toggle = self.hk_toggle_cb.currentText()
         self.cfg.hotkey_region = self.hk_region_cb.currentText()
         self.cfg.hotkey_quit = self.hk_quit_cb.currentText()
-        self.skill_key_stat_lbl.setText(self.cfg.skill_key)
-        self.skill_delay_stat_lbl.setText(f"{self.cfg.skill_interval:.2f} 秒")
-        self.store.save(self.cfg)
-        self.worker.update_config(self.cfg)
+        self.cfg.skills = [
+            self._skill_cards[s.id].to_config()
+            for s in self.cfg.skills
+            if s.id in self._skill_cards
+        ]
+        if not self.cfg.has_enabled_task() and hasattr(self, "worker") and self.worker.is_running():
+            self.toggle_running()
+        self._save_and_sync()
         self._refresh_button_labels()
 
     def _on_progress(self, cur: int, mx: int):
@@ -425,8 +466,10 @@ class MainWindow(QMainWindow):
         self.success_lbl.setText(str(ok))
         self.fail_lbl.setText(str(fail))
 
-    def _on_casts(self, count: int):
-        self.casts_lbl.setText(str(count))
+    def _on_casts(self, block_id: str, count: int):
+        card = self._skill_cards.get(block_id)
+        if card is not None:
+            card.set_casts(count)
 
     def _on_test_read(self, val):
         if val:
@@ -447,12 +490,11 @@ class MainWindow(QMainWindow):
         self.target_title = title
         if self.cfg.region:
             self.cfg.win_region = WindowHelper.to_window_region(hwnd, self.cfg.region)
-            self.store.save(self.cfg)
-            self.worker.update_config(self.cfg)
+            self._save_and_sync()
         self.worker.set_target_hwnd(hwnd)
         self._refresh_target_ui()
         self.append_log(t("log_bg_bound", title=title))
-        if self.model_loaded and self.cfg.mode == "cultivation" and self.cfg.region:
+        if self.model_loaded and self.cfg.cultivation_enabled and self.cfg.region:
             self.worker.request_test_read(self.cfg.region)
 
     def unbind_target(self):
@@ -472,11 +514,15 @@ class MainWindow(QMainWindow):
     def toggle_running(self):
         if not self.model_loaded:
             return
-        if self.cfg.mode == "cultivation" and not self.cfg.region:
-            self.append_log(t("log_need_region"))
-            self.start_region_select()
-            return
         new_state = not self.worker.is_running()
+        if new_state:
+            if not self.cfg.has_enabled_task():
+                self.append_log(t("log_need_task"))
+                return
+            if self.cfg.cultivation_enabled and not self.cfg.region:
+                self.append_log(t("log_need_region"))
+                self.start_region_select()
+                return
         self.worker.set_running(new_state)
         self._refresh_status_pill()
         self._refresh_button_labels()
@@ -501,8 +547,7 @@ class MainWindow(QMainWindow):
         self.overlay = None
         self.cfg.region = region
         self.cfg.win_region = WindowHelper.to_window_region(self.target_hwnd, region) if self.target_hwnd else None
-        self.store.save(self.cfg)
-        self.worker.update_config(self.cfg)
+        self._save_and_sync()
         self.region_lbl.setText(self._region_text())
         self.append_log(t("log_region_saved", **region))
         self.show()
@@ -523,7 +568,7 @@ class MainWindow(QMainWindow):
             self.close()
             return
         if self.keys.pressed(HOTKEY_MAP[self.cfg.hotkey_region]):
-            if self.cfg.mode == "cultivation":
+            if self.cfg.cultivation_enabled:
                 self.start_region_select()
             return
         if self.keys.pressed(HOTKEY_MAP[self.cfg.hotkey_toggle]):
@@ -541,15 +586,14 @@ class MainWindow(QMainWindow):
         self.worker.update_config(self.cfg)
 
         widgets = (
-            self.action_key_cb, self.skill_key_cb, self.hk_toggle_cb, self.hk_region_cb,
-            self.hk_quit_cb, self.fast_eat_cb, self.skill_delay_spin, self.top_cb,
+            self.cult_enable_cb, self.action_key_cb, self.hk_toggle_cb,
+            self.hk_region_cb, self.hk_quit_cb, self.fast_eat_cb, self.top_cb,
         )
         for w in widgets:
             w.blockSignals(True)
+        self.cult_enable_cb.setChecked(self.cfg.cultivation_enabled)
         self.action_key_cb.setCurrentText(self.cfg.action_key)
         self.fast_eat_cb.setChecked(self.cfg.fast_eat)
-        self.skill_key_cb.setCurrentText(self.cfg.skill_key)
-        self.skill_delay_spin.setValue(self.cfg.skill_interval)
         self.hk_toggle_cb.setCurrentText(self.cfg.hotkey_toggle)
         self.hk_region_cb.setCurrentText(self.cfg.hotkey_region)
         self.hk_quit_cb.setCurrentText(self.cfg.hotkey_quit)
@@ -557,15 +601,13 @@ class MainWindow(QMainWindow):
         for w in widgets:
             w.blockSignals(False)
 
+        self._rebuild_skill_cards()
         self.success_lbl.setText("0")
         self.fail_lbl.setText("0")
-        self.casts_lbl.setText("0")
         self.region_lbl.setText(self._region_text())
-        self.skill_key_stat_lbl.setText(self.cfg.skill_key)
-        self.skill_delay_stat_lbl.setText(f"{self.cfg.skill_interval:.2f} 秒")
         self.progress_bar.setValue(0)
         self.progress_bar.setFormat(t("waiting_bar"))
-        self._apply_mode_ui()
+        self._apply_cultivation_visibility()
         self._refresh_target_ui()
         self._refresh_status_pill()
         self._refresh_button_labels()

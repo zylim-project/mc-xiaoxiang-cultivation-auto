@@ -1,10 +1,11 @@
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, field
 import json
 import os
 import shutil
 import subprocess
 import sys
-from typing import Optional
+from typing import List, Optional
+import uuid
 
 # Project root when running from source; executable directory when frozen by PyInstaller
 APP_DIR = (
@@ -19,7 +20,6 @@ LEGACY_CONFIG_FILE = os.path.join(APP_DIR, "config.json")
 LEGACY_REGION_FILE = os.path.join(APP_DIR, "region.json")
 ICON_FILE = os.path.join(RESOURCE_DIR, "app.ico")
 
-VALID_MODES = ("cultivation", "skill")
 HOTKEY_MAP = {f"F{i}": 0x6F + i for i in range(1, 13)}
 ACTION_KEY_MAP = {
     **{c: ord(c) for c in "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789"},
@@ -33,12 +33,32 @@ _LEGACY_KEY_ALIASES = {"Left Click": MOUSE_LEFT_KEY, "Space": "空格", "Enter":
 
 
 @dataclass
+class SkillTaskConfig:
+    id: str = field(default_factory=lambda: uuid.uuid4().hex[:8])
+    enabled: bool = True
+    key: str = "R"
+    interval: float = 1.0
+
+    def sanitize(self) -> "SkillTaskConfig":
+        self.key = _LEGACY_KEY_ALIASES.get(self.key, self.key)
+        if self.key not in SKILL_KEY_MAP:
+            self.key = "R"
+        try:
+            self.interval = max(0.05, min(60.0, round(float(self.interval), 2)))
+        except (TypeError, ValueError):
+            self.interval = 1.0
+        self.enabled = bool(self.enabled)
+        if not self.id:
+            self.id = uuid.uuid4().hex[:8]
+        return self
+
+
+@dataclass
 class AppConfig:
-    mode: str = "cultivation"
+    cultivation_enabled: bool = True
     fast_eat: bool = False
     action_key: str = "K"
-    skill_key: str = "R"
-    skill_interval: float = 1.0
+    skills: List[SkillTaskConfig] = field(default_factory=list)
     hotkey_toggle: str = "F6"
     hotkey_region: str = "F7"
     hotkey_quit: str = "F8"
@@ -47,18 +67,36 @@ class AppConfig:
     win_region: Optional[dict] = None
 
     def copy(self) -> "AppConfig":
-        return AppConfig(**asdict(self))
+        data = asdict(self)
+        data["skills"] = [SkillTaskConfig(**s) for s in data["skills"]]
+        return AppConfig(**data)
+
+    def has_enabled_task(self) -> bool:
+        return self.cultivation_enabled or any(s.enabled for s in self.skills)
 
     def sanitize(self) -> "AppConfig":
         defaults = AppConfig()
+        self.cultivation_enabled = bool(self.cultivation_enabled)
+        self.fast_eat = bool(self.fast_eat)
         self.action_key = _LEGACY_KEY_ALIASES.get(self.action_key, self.action_key)
-        self.skill_key = _LEGACY_KEY_ALIASES.get(self.skill_key, self.skill_key)
-        if self.mode not in VALID_MODES:
-            self.mode = defaults.mode
         if self.action_key not in ACTION_KEY_MAP:
             self.action_key = defaults.action_key
-        if self.skill_key not in SKILL_KEY_MAP:
-            self.skill_key = defaults.skill_key
+
+        clean_skills: List[SkillTaskConfig] = []
+        seen_ids = set()
+        for item in self.skills or []:
+            if isinstance(item, dict):
+                valid = {k: v for k, v in item.items() if k in SkillTaskConfig.__dataclass_fields__}
+                item = SkillTaskConfig(**valid)
+            elif not isinstance(item, SkillTaskConfig):
+                continue
+            item.sanitize()
+            if item.id in seen_ids:
+                item.id = uuid.uuid4().hex[:8]
+            seen_ids.add(item.id)
+            clean_skills.append(item)
+        self.skills = clean_skills
+
         for attr in ("hotkey_toggle", "hotkey_region", "hotkey_quit"):
             if getattr(self, attr) not in HOTKEY_MAP:
                 setattr(self, attr, getattr(defaults, attr))
@@ -93,6 +131,14 @@ class ConfigStore:
                     for k, v in data.items():
                         if k in valid_fields:
                             setattr(cfg, k, v)
+                    # Migrate legacy v1.2.0 single-mode config into task blocks
+                    if "cultivation_enabled" not in data and "skills" not in data and "mode" in data:
+                        if data.get("mode") == "skill":
+                            cfg.cultivation_enabled = False
+                            cfg.skills = [SkillTaskConfig(
+                                key=data.get("skill_key", "R"),
+                                interval=data.get("skill_interval", 1.0),
+                            )]
             except Exception:
                 pass
         return cfg.sanitize()

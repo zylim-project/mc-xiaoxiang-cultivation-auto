@@ -4,14 +4,14 @@ from typing import Callable, Optional
 
 import numpy as np
 
-from app.config import ACTION_KEY_MAP, MOUSE_LEFT_KEY, AppConfig
+from app.config import ACTION_KEY_MAP, MOUSE_LEFT_KEY, AppConfig, SkillTaskConfig
 from app.i18n import t
 from app.ocr import ProgressReader
 from app.win32 import InputController, WindowHelper
 
 
 @dataclass
-class ModeContext:
+class TaskContext:
     cfg: AppConfig
     target_hwnd: Optional[int]
     sct: object
@@ -20,35 +20,48 @@ class ModeContext:
     emit_log: Callable[[str], None]
     emit_progress: Callable[[int, int], None]
     emit_stats: Callable[[int, int], None]
-    emit_casts: Callable[[int], None]
+    emit_casts: Callable[[str, int], None]
 
 
-class AutomationMode(ABC):
-    """Base strategy for an automation mode. Return delay (seconds) until next step."""
+class TaskBlock(ABC):
+    """Composable automation task block scheduled inside a single worker loop."""
 
-    name: str = ""
     requires_region: bool = False
 
+    def __init__(self, block_id: str):
+        self.block_id = block_id
+        self.next_run_at = 0.0
+
+    def reset_schedule(self) -> None:
+        self.next_run_at = 0.0
+
     def reset_session(self) -> None:
-        pass
+        self.next_run_at = 0.0
 
     @abstractmethod
-    def step(self, ctx: ModeContext) -> float:
+    def is_enabled(self, cfg: AppConfig) -> bool:
+        ...
+
+    @abstractmethod
+    def step(self, ctx: TaskContext) -> float:
         ...
 
 
-class CultivationMode(AutomationMode):
-    name = "cultivation"
+class CultivationBlock(TaskBlock):
     requires_region = True
     CLICK_INTERVAL = 1.1
     POST_K_DELAY = 2.2
 
     def __init__(self):
+        super().__init__("cultivation")
         self._last_val = None
         self._last_miss = None
         self._pending_k_max = None
         self._success = 0
         self._fail = 0
+
+    def is_enabled(self, cfg: AppConfig) -> bool:
+        return cfg.cultivation_enabled and bool(cfg.region)
 
     def reset_tracking(self) -> None:
         self._last_val = None
@@ -56,17 +69,18 @@ class CultivationMode(AutomationMode):
         self._pending_k_max = None
 
     def reset_session(self) -> None:
+        super().reset_session()
         self.reset_tracking()
         self._success = 0
         self._fail = 0
 
-    def _capture_frame(self, ctx: ModeContext):
+    def _capture_frame(self, ctx: TaskContext):
         if ctx.target_hwnd:
             wr = ctx.cfg.win_region
             return WindowHelper.capture_region(ctx.target_hwnd, wr or ctx.cfg.region, is_relative=bool(wr))
         return np.array(ctx.sct.grab(ctx.cfg.region))[:, :, :3]
 
-    def step(self, ctx: ModeContext) -> float:
+    def step(self, ctx: TaskContext) -> float:
         frame = self._capture_frame(ctx)
         if frame is None:
             return 0.2
@@ -110,23 +124,31 @@ class CultivationMode(AutomationMode):
         return self.CLICK_INTERVAL
 
 
-class SkillProficiencyMode(AutomationMode):
-    name = "skill"
+class SkillBlock(TaskBlock):
     requires_region = False
 
-    def __init__(self):
+    def __init__(self, task: SkillTaskConfig):
+        super().__init__(task.id)
+        self.task = task
         self._casts = 0
+
+    def update_task(self, task: SkillTaskConfig) -> None:
+        self.task = task
+
+    def is_enabled(self, _cfg: AppConfig) -> bool:
+        return self.task.enabled
 
     def reset_session(self) -> None:
+        super().reset_session()
         self._casts = 0
 
-    def step(self, ctx: ModeContext) -> float:
-        key_name = ctx.cfg.skill_key
+    def step(self, ctx: TaskContext) -> float:
+        key_name = self.task.key
         if key_name == MOUSE_LEFT_KEY:
             ctx.input_ctrl.left_click(hold_sec=0.05 if ctx.target_hwnd else 0.02, hwnd=ctx.target_hwnd)
         else:
             ctx.input_ctrl.press_key(ACTION_KEY_MAP[key_name], hold_sec=0.05, hwnd=ctx.target_hwnd)
         self._casts += 1
-        ctx.emit_casts(self._casts)
+        ctx.emit_casts(self.block_id, self._casts)
         ctx.emit_log(t("log_skill_cast", key=key_name, count=self._casts))
-        return ctx.cfg.skill_interval
+        return self.task.interval
