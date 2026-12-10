@@ -99,8 +99,8 @@ class InputController:
         cls._mouse_click(0x0002, 0x0004, 0x0201, 0x0202, 0x0001, hold_sec, hwnd)
 
     @classmethod
-    def right_click(cls, hwnd=None):
-        cls._mouse_click(0x0008, 0x0010, 0x0204, 0x0205, 0x0002, 0.05 if hwnd else 0.015, hwnd)
+    def right_click(cls, hold_sec=0.05, hwnd=None):
+        cls._mouse_click(0x0008, 0x0010, 0x0204, 0x0205, 0x0002, hold_sec, hwnd)
 
     @staticmethod
     def press_key(vk, hold_sec=0.10, hwnd=None):

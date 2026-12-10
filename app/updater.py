@@ -122,7 +122,7 @@ class UpdateDownloadWorker(QThread):
 
     def run(self):
         if not self._release.asset_url:
-            self.failed.emit("No downloadable .exe asset found.")
+            self.failed.emit("未找到可下载的程序文件。")
             return
         try:
             req = urllib.request.Request(
@@ -149,11 +149,11 @@ class UpdateDownloadWorker(QThread):
 
             if downloaded <= 0 or (self._release.asset_size and downloaded != self._release.asset_size):
                 _safe_remove(self._dest_path)
-                self.failed.emit("Incomplete download (file size mismatch).")
+                self.failed.emit("下载不完整（文件大小不匹配）。")
                 return
             if self._release.asset_sha256 and hasher.hexdigest().lower() != self._release.asset_sha256:
                 _safe_remove(self._dest_path)
-                self.failed.emit("Integrity check failed (SHA-256 mismatch).")
+                self.failed.emit("文件校验失败（SHA-256 不匹配）。")
                 return
             self.finished_path.emit(self._dest_path)
         except Exception as exc:

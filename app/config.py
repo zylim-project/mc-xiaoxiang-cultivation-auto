@@ -1,12 +1,10 @@
-from dataclasses import asdict, dataclass, field
+from dataclasses import asdict, dataclass
 import json
 import os
 import shutil
 import subprocess
 import sys
 from typing import Optional
-
-from app.i18n import STRINGS, default_lang
 
 # Project root when running from source; executable directory when frozen by PyInstaller
 APP_DIR = (
@@ -25,21 +23,19 @@ VALID_MODES = ("cultivation", "skill")
 HOTKEY_MAP = {f"F{i}": 0x6F + i for i in range(1, 13)}
 ACTION_KEY_MAP = {
     **{c: ord(c) for c in "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789"},
-    "Space": 0x20,
-    "Enter": 0x0D,
+    "空格": 0x20,
+    "回车": 0x0D,
     "Tab": 0x09,
 }
-MOUSE_LEFT_KEY = "Left Click"
+MOUSE_LEFT_KEY = "鼠标左键"
 SKILL_KEY_MAP = {MOUSE_LEFT_KEY: None, **ACTION_KEY_MAP}
+_LEGACY_KEY_ALIASES = {"Left Click": MOUSE_LEFT_KEY, "Space": "空格", "Enter": "回车"}
 
 
 @dataclass
 class AppConfig:
-    lang: str = field(default_factory=default_lang)
     mode: str = "cultivation"
-    click_interval: float = 1.1
-    post_k_delay: float = 2.2
-    key_hold_ms: int = 100
+    fast_eat: bool = False
     action_key: str = "K"
     skill_key: str = "R"
     skill_interval: float = 1.0
@@ -51,13 +47,12 @@ class AppConfig:
     win_region: Optional[dict] = None
 
     def copy(self) -> "AppConfig":
-        data = asdict(self)
-        return AppConfig(**data)
+        return AppConfig(**asdict(self))
 
     def sanitize(self) -> "AppConfig":
         defaults = AppConfig()
-        if self.lang not in STRINGS:
-            self.lang = defaults.lang
+        self.action_key = _LEGACY_KEY_ALIASES.get(self.action_key, self.action_key)
+        self.skill_key = _LEGACY_KEY_ALIASES.get(self.skill_key, self.skill_key)
         if self.mode not in VALID_MODES:
             self.mode = defaults.mode
         if self.action_key not in ACTION_KEY_MAP:
@@ -105,7 +100,7 @@ class ConfigStore:
     def save(self, cfg: AppConfig) -> None:
         os.makedirs(os.path.dirname(self.path), exist_ok=True)
         with open(self.path, "w", encoding="utf-8") as f:
-            json.dump(cfg.to_dict(), f, indent=2)
+            json.dump(cfg.to_dict(), f, indent=2, ensure_ascii=False)
 
     def clear_dir(self) -> None:
         shutil.rmtree(os.path.dirname(self.path), ignore_errors=True)

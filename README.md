@@ -1,142 +1,136 @@
 <div align="center">
 
-<img src="./assets/logo.png" alt="Cultivation Auto" width="104" height="104" />
+<img src="./assets/logo.png" alt="修炼助手" width="104" height="104" />
 
-# Cultivation Auto
+# 修炼助手
 
-**Local-OCR cultivation bar & skill proficiency desktop automator for Windows**
-
-<p>
-  <b>English</b> &nbsp;&nbsp;|&nbsp;&nbsp; <a href="./README.zh-CN.md">简体中文</a>
-</p>
+**修为挂机 · 法术熟练度自动化桌面工具（Windows）**
 
 <p>
   <a href="https://github.com/zylim-project/mc-xiaoxiang-cultivation-auto/releases/latest">
-    <img src="https://img.shields.io/github/v/release/zylim-project/mc-xiaoxiang-cultivation-auto?style=flat&labelColor=171a23&color=e5b94c&label=release" alt="Latest Release" />
+    <img src="https://img.shields.io/github/v/release/zylim-project/mc-xiaoxiang-cultivation-auto?style=flat&labelColor=171a23&color=e5b94c&label=%E6%9C%80%E6%96%B0%E7%89%88%E6%9C%AC" alt="最新版本" />
   </a>
   <a href="https://github.com/zylim-project/mc-xiaoxiang-cultivation-auto/releases">
-    <img src="https://img.shields.io/github/downloads/zylim-project/mc-xiaoxiang-cultivation-auto/total?style=flat&labelColor=171a23&color=22c55e&label=downloads" alt="Downloads" />
+    <img src="https://img.shields.io/github/downloads/zylim-project/mc-xiaoxiang-cultivation-auto/total?style=flat&labelColor=171a23&color=22c55e&label=%E6%80%BB%E4%B8%8B%E8%BD%BD%E9%87%8F" alt="总下载量" />
   </a>
   <a href="https://github.com/zylim-project/mc-xiaoxiang-cultivation-auto/actions/workflows/release.yml">
-    <img src="https://img.shields.io/github/actions/workflow/status/zylim-project/mc-xiaoxiang-cultivation-auto/release.yml?style=flat&labelColor=171a23&label=build" alt="Build Status" />
+    <img src="https://img.shields.io/github/actions/workflow/status/zylim-project/mc-xiaoxiang-cultivation-auto/release.yml?style=flat&labelColor=171a23&label=%E8%87%AA%E5%8A%A8%E6%9E%84%E5%BB%BA" alt="构建状态" />
   </a>
-  <img src="https://img.shields.io/badge/windows-10%20%2F%2011%20x64-38bdf8?style=flat&labelColor=171a23" alt="Windows 10/11 x64" />
+  <img src="https://img.shields.io/badge/%E7%B3%BB%E7%BB%9F-Windows%2010%20%2F%2011%20x64-38bdf8?style=flat&labelColor=171a23" alt="Windows 10/11 x64" />
 </p>
 
 <br />
 
 <a href="https://github.com/zylim-project/mc-xiaoxiang-cultivation-auto/releases/latest">
-  <img src="./assets/download-en.svg" alt="Download Latest EXE" width="248" />
+  <img src="./assets/download-zh.svg" alt="立即下载最新版程序" width="236" />
 </a>
 
 <br /><br />
 
-<img src="./assets/banner-en.svg" alt="Cultivation Auto Animated Showcase" width="100%" />
+<img src="./assets/banner-zh.svg" alt="修为自动化动态演示" width="100%" />
 
 </div>
 
 ---
 
-## Features
+## 核心功能
 
-| Feature | Description |
+| 功能 | 说明 |
 | :--- | :--- |
-| **Gold-Bar OCR Engine** | Runs `RapidOCR` locally with color-channel white-text isolation, keeping `current/max` numbers readable even at **100% full bright-gold** fill. |
-| **Dual Automation Modes** | Switch cleanly between **Cultivation** (OCR bar + right-click + auto-breakthrough) and **Skill Proficiency** (timed auto-casting such as `R` every `1.0 s`) from the top tab bar. |
-| **Background Window Mode** | Drag and drop **Drag to Window** onto your game to capture via Win32 `PrintWindow` and send inputs via `PostMessage` — keep using other apps while it runs. |
-| **Visual Region Selector** | Press `F7` for a translucent fullscreen drag-to-select overlay (`ESC` or Right-Click to cancel) with DPI-exact coordinates and instant OCR verification. |
-| **Built-in Auto-Updater** | Checks GitHub Releases automatically on launch (plus a manual **Check Update** button) with SHA-256 verification, progress bar download, and automatic relaunch. |
-| **Clean & Portable** | Dark Qt 6 desktop UI with instant language switching, settings stored cleanly in `%APPDATA%\CultivationAuto\`, plus 1-click **Reset Settings** and **Delete**. |
+| **满金条高对比识别** | 内置本地 `RapidOCR` 与白字去金底提取算法，即使修为条 **100% 满格亮金** 也能精准识别 `当前/上限` 数值。 |
+| **双独立挂机模式** | 顶部标签一键切换 **修为挂机**（识别修为条 + 自动右键 + 满修为自动突破）与 **法术熟练度**（如每 `1.00 秒` 自动释放 `R` 或 `鼠标左键`）。 |
+| **后台窗口模式** | 按住 **拖到目标窗口** 拖到游戏窗口上即可在后台截屏并发送按键与鼠标点击，挂机期间可自由操作其他软件。 |
+| **可视化拖框选区** | 按 `F7` 弹出半透明全屏框选层（按 `ESC` 或右键取消），自动适配高分屏缩放并立即测试识别结果。 |
+| **内置一键自动更新** | 启动自动检查新版本（并支持底部手动 **检查更新**），内置 SHA-256 完整性校验、进度条下载及自动替换重启。 |
+| **简洁无残留设计** | 纯简体中文暗黑桌面界面，配置保存在 `%APPDATA%\CultivationAuto\` 不弄乱桌面，支持 **重置设置** 与 **彻底删除**。 |
 
 ---
 
-## Download
+## 下载与使用前准备
 
-No Python installation required — download the standalone **`Cultivation-Auto.exe`** from **[GitHub Releases](https://github.com/zylim-project/mc-xiaoxiang-cultivation-auto/releases/latest)** and double-click to launch.
+无需安装 Python，直接在 **[发行版页面](https://github.com/zylim-project/mc-xiaoxiang-cultivation-auto/releases/latest)** 下载单文件 **`Cultivation-Auto.exe`** 双击即可运行。
 
 > [!NOTE]
-> - **SmartScreen**: On first launch of an unsigned `.exe`, click **More info → Run anyway**.
-> - **Permissions**: 64-bit Windows 10/11 only. If your game runs as Administrator, run `Cultivation-Auto.exe` as Administrator as well so Windows allows input and global hotkeys.
+> - **系统安全提示**：首次运行未签名 `.exe` 若弹出 Windows 安全拦截，点击「更多信息 → 仍要运行」即可。
+> - **系统与权限**：仅支持 64 位 Windows 10/11；若游戏以管理员权限运行，请同样以管理员身份运行本程序以确保快捷键与输入正常生效。
 
 ---
 
-## Quick Start
+## 快速上手
 
 > [!IMPORTANT]
-> **Step 1 (Minecraft)**: Press **`F3 + P`** once in-game to disable **Pause on Lost Focus** — otherwise pressing `F7` to select the bar (or switching windows) will pop up the pause menu over your cultivation bar.
+> **第一步（Minecraft 必做）**：先在游戏内按一次 **`F3 + P`** 关闭「失焦自动暂停」——否则按 `F7` 框选区域或切出窗口时，游戏会自动弹出暂停菜单并遮挡修为条。
 
-### Mode 1 · Cultivation
-1. Click **Select Region (`F7`)** and drag a box tightly over the in-game cultivation bar (`ESC` or Right-Click to cancel). An OCR test read runs immediately.
-2. *(Optional — Background Mode)* Keep the game window **un-minimized** (other windows may cover it), then press and hold **Drag to Window** and release on the game window. Click **`×`** anytime to return to Foreground mode.
-3. Press **`F6`** to **Start / Pause** (`F8` to **Quit**). The app right-clicks while below max, presses your Breakthrough Key when full, and automatically resumes after both **Success** (`+max`) and **Fail** (reset to `0`).
+### 模式一 · 修为挂机
+1. 点击 **框选区域 (`F7`)**，紧贴游戏中的修为条拖动框选（按 `ESC` 或右键可取消），松开后会自动测试识别一次。
+2. **后台模式（可选）**：保持游戏窗口**不要最小化**（允许被浏览器等窗口遮挡），按住 **拖到目标窗口** 拖到游戏窗口上松开；点击窗口名旁的 **`×`** 可随时切回前台模式。
+3. 按 **`F6`** **开始 / 暂停**（`F8` **退出**）。未勾选 **法术书 · 狼吞虎咽** 时每次长按右键 1 秒，勾选后改为普通单击右键；修为满后自动轻按突破键，无论突破**成功**（上限提升）或**失败**（归零）都会自动继续。
 
-### Mode 2 · Skill Proficiency
-1. Switch to the **Skill Proficiency** tab at the top *(no screen region required)*.
-2. Choose your **Skill Key** (default `R`) and **Cast Delay** (default `1.00 s`). Works in both Foreground and **Drag to Window** Background modes.
-3. Press **`F6`** to start auto-casting with a live cast counter.
+### 模式二 · 法术熟练度
+1. 切换到顶部 **法术熟练度** 标签（无需框选屏幕区域）。
+2. 设置 **法术按键**（默认 `R`，可选 `鼠标左键` 或任意字母/数字键）与 **释放间隔**（默认 `1.00 秒`），同样支持 **拖到目标窗口** 后台挂机。
+3. 按 **`F6`** 开始自动重复施法，界面实时统计已释放次数。
 
 ---
 
-## Settings & Hotkeys
+## 参数与快捷键说明
 
-All settings apply live and save automatically to `%APPDATA%\CultivationAuto\config.json`.
+所有设置修改后立即生效，并自动保存在 `%APPDATA%\CultivationAuto\config.json`。
 
-| Setting | Default | Description |
+| 参数 | 默认值 | 说明 |
 | :--- | :---: | :--- |
-| **Breakthrough Key** | `K` | Key pressed when cultivation reaches maximum (`A–Z`, `0–9`, `Space`, `Enter`, `Tab`) |
-| **Right-Click Delay** | `1.10 s` | Cooldown after each right-click while filling the cultivation bar |
-| **Breakthrough Wait** | `2.20 s` | Delay after pressing Breakthrough Key before reading the result |
-| **Skill Key** | `R` | Key or `Left Click` pressed repeatedly in Skill Proficiency mode |
-| **Cast Delay** | `1.00 s` | Interval between casts in Skill Proficiency mode |
-| **Key Hold** | `100 ms` | Key-down duration (spans ≥ 2 Minecraft ticks at 20 TPS) |
-| **Start / Pause** | `F6` | Global toggle hotkey (`F1`–`F12`) |
-| **Select Region** | `F7` | Opens drag-to-select overlay in Cultivation mode (`F1`–`F12`) |
-| **Quit App** | `F8` | Cleanly stops worker and exits (`F1`–`F12`) |
+| **满修为按键** | `K` | 修为条满时自动轻按的突破键（支持 `A–Z`、`0–9`、`空格`、`回车`、`Tab`） |
+| **法术书 · 狼吞虎咽** | `未勾选` | 勾选后右键改为普通单击；未勾选时长按右键 1 秒 |
+| **法术按键** | `R` | 法术熟练度模式下自动重复触发的按键（支持 `鼠标左键` 及键盘按键） |
+| **释放间隔** | `1.00 秒` | 每次释放法术之间的间隔时间 |
+| **开始 / 暂停** | `F6` | 全局启停快捷键（`F1`–`F12` 可选） |
+| **框选区域** | `F7` | 修为挂机模式下打开框选层（`F1`–`F12` 可选） |
+| **退出程序** | `F8` | 安全停止后台线程并退出程序（`F1`–`F12` 可选） |
 
 > [!TIP]
-> Use **Reset Settings** (bottom-left) to restore defaults, **Check Update** to check GitHub Releases manually, or **Delete** (bottom-right) to cleanly remove both the `.exe` and saved AppData config.
+> 点击底部 **重置设置** 可恢复默认参数，点击 **检查更新** 可手动检查新版本，点击 **彻底删除** 可一键删除本程序及全部配置。
 
 ---
 
-## Architecture & Local Build
+## 项目架构与本地构建
 
 <details>
-<summary><strong>Project Structure (Modular OOP / SOLID)</strong></summary>
+<summary><strong>目录结构（面向对象模块化设计）</strong></summary>
 
 ```text
-├── Automate.py               # Entry point
-├── Automate.spec             # PyInstaller single-file Windows spec
-├── app.ico                   # Multi-size Windows icon
+├── Automate.py               # 程序入口
+├── Automate.spec             # PyInstaller 单文件打包配置
+├── app.ico                   # 多尺寸 Windows 图标
 ├── app/
-│   ├── version.py            # APP_VERSION & GitHub repo metadata
-│   ├── config.py             # AppConfig dataclass & ConfigStore (AppData + self-delete)
-│   ├── i18n.py               # Localization strings
-│   ├── win32.py              # InputController, WindowHelper (PrintWindow), KeyWatcher
-│   ├── ocr.py                # ProgressReader (gold-bar isolation + RapidOCR)
-│   ├── modes.py              # AutomationMode strategy -> CultivationMode & SkillProficiencyMode
-│   ├── worker.py             # AutoWorker (QThread) orchestrating the active mode
-│   ├── updater.py            # GitHub Releases checker, SHA-256 verifier & exe swapper
+│   ├── version.py            # 版本号自动解析（打包版本文件 / Git 标签）与仓库配置
+│   ├── config.py             # 配置数据类与持久化管理（AppData 存储与自删除）
+│   ├── i18n.py               # 简体中文界面文案
+│   ├── win32.py              # Win32 输入控制、后台窗口截取与全局热键监听
+│   ├── ocr.py                # 进度条识别器（去金底白字提取 + RapidOCR）
+│   ├── modes.py              # 自动化策略基类 -> 修为挂机模式 & 法术熟练度模式
+│   ├── worker.py             # 后台调度线程
+│   ├── updater.py            # 新版本检查、SHA-256 校验与自动替换重启
 │   └── ui/
-│       ├── theme.py          # Dark Qt 6 stylesheet
-│       ├── widgets.py        # WindowPickerButton & RegionOverlay
-│       └── main_window.py    # MainWindow UI & event wiring
+│       ├── theme.py          # 暗黑界面样式表
+│       ├── widgets.py        # 窗口拖选按钮与全屏框选层组件
+│       └── main_window.py    # 主窗口界面与交互逻辑
 └── .github/workflows/
-    └── release.yml           # Auto-builds & publishes Cultivation-Auto.exe on v* tags
+    └── release.yml           # 推送 v* 标签时自动构建并发布单文件程序
 ```
 
 </details>
 
 <details>
-<summary><strong>Build from Source (Windows PowerShell)</strong></summary>
+<summary><strong>本地源码运行与打包（Windows PowerShell）</strong></summary>
 
 ```powershell
 uv venv .venv --python 3.12
 uv pip install --python .\.venv\Scripts\python.exe -r requirements.txt pyinstaller
 
-# Run from source
+# 从源码运行
 .\.venv\Scripts\python.exe Automate.py
 
-# Build standalone single-file EXE (dist\Cultivation-Auto.exe)
+# 打包单文件程序（输出至 dist\Cultivation-Auto.exe）
 .\.venv\Scripts\pyinstaller.exe --noconfirm Automate.spec
 ```
 

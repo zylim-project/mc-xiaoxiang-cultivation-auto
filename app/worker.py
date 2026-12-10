@@ -6,7 +6,7 @@ import numpy as np
 from PySide6.QtCore import QThread, Signal
 
 from app.config import AppConfig
-from app.i18n import tr
+from app.i18n import t
 from app.modes import CultivationMode, ModeContext, SkillProficiencyMode
 from app.ocr import ProgressReader
 from app.win32 import InputController, WindowHelper
@@ -71,10 +71,6 @@ class AutoWorker(QThread):
             self._running = False
             self._stop = True
 
-    def _lang(self) -> str:
-        with self._lock:
-            return self._cfg.lang
-
     def _run_test_read(self, sct, reader: ProgressReader, cfg: AppConfig, target_hwnd, region: dict):
         if target_hwnd and WindowHelper.is_valid(target_hwnd) and not WindowHelper.is_minimized(target_hwnd):
             wr = cfg.win_region
@@ -86,10 +82,10 @@ class AutoWorker(QThread):
         self._cult_mode.reset_tracking()
 
     def run(self):
-        self.log_message.emit(tr(self._lang(), "log_loading"))
+        self.log_message.emit(t("log_loading"))
         reader = ProgressReader()
         self.model_ready.emit()
-        self.log_message.emit(tr(self._lang(), "log_ready"))
+        self.log_message.emit(t("log_ready"))
 
         warned_min = False
         with mss.MSS() as sct:
@@ -118,12 +114,12 @@ class AutoWorker(QThread):
                             with self._lock:
                                 self._running = False
                                 self._target_hwnd = None
-                            self.log_message.emit(tr(cfg.lang, "log_bg_closed"))
+                            self.log_message.emit(t("log_bg_closed"))
                             self.target_lost.emit()
                             continue
                         if WindowHelper.is_minimized(target_hwnd):
                             if not warned_min:
-                                self.log_message.emit(tr(cfg.lang, "log_bg_minimized"))
+                                self.log_message.emit(t("log_bg_minimized"))
                                 warned_min = True
                             time.sleep(0.5)
                             continue
@@ -144,5 +140,5 @@ class AutoWorker(QThread):
                     with self._lock:
                         self._next_action_at = time.monotonic() + delay
                 except Exception as exc:
-                    self.log_message.emit(f"[Error] {exc}")
+                    self.log_message.emit(f"[错误] {exc}")
                     time.sleep(0.5)

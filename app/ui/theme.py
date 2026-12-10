@@ -85,16 +85,6 @@ QPushButton#ghost {
     font-size: 11px;
 }
 QPushButton#ghost:hover { color: #e8ecf4; }
-QPushButton#langBtn {
-    background-color: #1c212e;
-    border: 1px solid #32394c;
-    color: #cbd5e1;
-    border-radius: 7px;
-    padding: 3px 8px;
-    font-size: 11px;
-    font-weight: 700;
-}
-QPushButton#langBtn:hover { border-color: #e5b94c; color: #f5d87d; }
 QPushButton#pickBtn {
     background-color: #1c2230;
     border: 1px dashed #475569;
@@ -146,7 +136,7 @@ QPushButton#ghostDanger {
 QPushButton#ghostDanger:hover { background-color: #3a1a1f; border-color: #dc2626; color: #fecaca; }
 QMessageBox, QProgressDialog { background-color: #171a23; color: #e8ecf4; }
 QMessageBox QLabel, QProgressDialog QLabel { color: #e8ecf4; }
-QDoubleSpinBox, QSpinBox, QComboBox {
+QDoubleSpinBox, QComboBox {
     background-color: #10131a;
     color: #f1f5f9;
     border: 1px solid #2b3140;
@@ -154,7 +144,7 @@ QDoubleSpinBox, QSpinBox, QComboBox {
     padding: 5px 8px;
     min-height: 20px;
 }
-QDoubleSpinBox:focus, QSpinBox:focus, QComboBox:focus { border-color: #e5b94c; }
+QDoubleSpinBox:focus, QComboBox:focus { border-color: #e5b94c; }
 QComboBox::drop-down { border: none; width: 20px; }
 QComboBox QAbstractItemView {
     background-color: #171a23;
