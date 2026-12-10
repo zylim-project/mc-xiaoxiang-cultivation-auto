@@ -19,6 +19,7 @@ CONFIG_FILE = os.path.join(CONFIG_DIR, "config.json")
 LEGACY_CONFIG_FILE = os.path.join(APP_DIR, "config.json")
 LEGACY_REGION_FILE = os.path.join(APP_DIR, "region.json")
 ICON_FILE = os.path.join(RESOURCE_DIR, "app.ico")
+CHANGELOG_FILE = os.path.join(RESOURCE_DIR, "CHANGELOG.md")
 
 HOTKEY_MAP = {f"F{i}": 0x6F + i for i in range(1, 13)}
 ACTION_KEY_MAP = {

@@ -23,7 +23,7 @@ def _resolve_build_version():
     return path
 
 
-datas = [('app.ico', '.'), (_resolve_build_version(), '.')]
+datas = [('app.ico', '.'), ('CHANGELOG.md', '.'), (_resolve_build_version(), '.')]
 binaries = []
 hiddenimports = []
 binaries += collect_dynamic_libs('onnxruntime')

@@ -12,10 +12,14 @@ from PySide6.QtWidgets import (
     QPushButton, QScrollArea, QVBoxLayout, QWidget,
 )
 
-from app.config import ACTION_KEY_MAP, HOTKEY_MAP, ICON_FILE, AppConfig, ConfigStore, SkillTaskConfig
+from app.config import (
+    ACTION_KEY_MAP, CHANGELOG_FILE, HOTKEY_MAP, ICON_FILE, AppConfig, ConfigStore, SkillTaskConfig,
+)
 from app.i18n import t
 from app.ui.theme import STYLESHEET
-from app.ui.widgets import RegionOverlay, SkillBlockCard, UpdateDialog, WindowPickerButton
+from app.ui.widgets import (
+    ChangelogDialog, RegionOverlay, SkillBlockCard, UpdateDialog, WindowPickerButton,
+)
 from app.updater import ReleaseInfo, UpdateCheckWorker, UpdateDownloadWorker, schedule_exe_replace
 from app.version import APP_VERSION, GITHUB_REPO
 from app.win32 import KeyWatcher, WindowHelper
@@ -255,12 +259,15 @@ class MainWindow(QMainWindow):
         reset_btn.clicked.connect(self.reset_settings)
         self.check_upd_btn = QPushButton(t("btn_check_update"), objectName="ghost")
         self.check_upd_btn.clicked.connect(self.check_updates_manual)
-        ver_lbl = QLabel(f"v{APP_VERSION}", objectName="muted")
+        self.ver_btn = QPushButton(f"v{APP_VERSION}", objectName="ghost")
+        self.ver_btn.setCursor(Qt.PointingHandCursor)
+        self.ver_btn.setToolTip(t("tip_changelog"))
+        self.ver_btn.clicked.connect(self.show_changelog)
         delete_btn = QPushButton(t("btn_delete"), objectName="ghostDanger")
         delete_btn.clicked.connect(self.delete_app_and_config)
         footer.addWidget(reset_btn)
         footer.addWidget(self.check_upd_btn)
-        footer.addWidget(ver_lbl)
+        footer.addWidget(self.ver_btn)
         footer.addStretch()
         footer.addWidget(delete_btn)
         return footer
@@ -624,6 +631,16 @@ class MainWindow(QMainWindow):
         if is_exe:
             ConfigStore.schedule_self_delete(sys.executable)
         self.close()
+
+    def show_changelog(self):
+        text = ""
+        if os.path.exists(CHANGELOG_FILE):
+            try:
+                with open(CHANGELOG_FILE, encoding="utf-8") as f:
+                    text = f.read()
+            except OSError:
+                text = ""
+        ChangelogDialog(text, APP_VERSION, parent=self).exec()
 
     def check_updates_manual(self):
         if self._update_checker.isRunning():

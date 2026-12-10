@@ -247,3 +247,34 @@ class UpdateDialog(QDialog):
     def _choose(self, action: str) -> None:
         self.choice = action
         self.accept()
+
+
+class ChangelogDialog(QDialog):
+    """Read-only dark dialog displaying bundled CHANGELOG.md at any time."""
+
+    def __init__(self, markdown_text: str, current_version: str, parent=None):
+        super().__init__(parent)
+        self.setWindowTitle(f"{t('changelog_title')} · v{current_version}")
+        self.setMinimumSize(440, 380)
+        self.resize(470, 440)
+        WindowHelper.apply_dark_titlebar(self.winId())
+
+        layout = QVBoxLayout(self)
+        layout.setContentsMargins(16, 14, 16, 14)
+        layout.setSpacing(10)
+
+        view = QTextBrowser(objectName="releaseNotes")
+        view.setOpenExternalLinks(True)
+        text = (markdown_text or "").strip()
+        if text:
+            view.setMarkdown(text)
+        else:
+            view.setPlainText(t("upd_notes_empty"))
+        layout.addWidget(view, 1)
+
+        btns = QHBoxLayout()
+        btns.addStretch()
+        btn_close = QPushButton(t("btn_close"), objectName="primary")
+        btn_close.clicked.connect(self.accept)
+        btns.addWidget(btn_close)
+        layout.addLayout(btns)
